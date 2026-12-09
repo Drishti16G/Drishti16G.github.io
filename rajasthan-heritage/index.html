@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GES 675 | Rajasthan Heritage Explorer</title>
+
+  <!-- Same ArcGIS Maps SDK version used in class -->
+  <script type="module" src="https://js.arcgis.com/5.1/"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; width: 100%; margin: 0; font-family: Arial, sans-serif; }
+    #appContainer { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+    header { padding: 9px 16px; background: #7a2e1d; color: white; }
+    header h1 { margin: 0; font-size: 18px; }
+    header p { margin: 4px 0 0; font-size: 12px; opacity: .92; }
+    #contentRow { flex: 1; display: flex; width: 100%; min-height: 0; }
+    #chartPanel { flex: 0 0 34%; min-width: 260px; min-height: 0; padding: 12px;
+                  border-right: 1px solid #ccc; display: flex; flex-direction: column;
+                  background: #fbf7f2; }
+    #chartPanel h2 { margin: 4px 0 8px; font-size: 15px; color: #7a2e1d; }
+    #chartPanel p, #chartPanel li { font-size: 13px; line-height: 1.5; color: #333; }
+    #chartPanel ol { padding-left: 18px; margin: 6px 0; }
+    #chartPanel { overflow-y: auto; }
+    .ctrl { margin-top: 10px; padding: 10px; background: white; border: 1px solid #e6d6c6; border-radius: 6px; }
+    .ctrl h2 { margin-top: 0 !important; }
+    .ctrl label { font-size: 13px; display: block; margin-bottom: 6px; }
+    .ctrl select { width: 100%; padding: 6px; font-size: 13px; }
+    .sliderRow { display: flex; align-items: center; gap: 8px; }
+    .sliderRow input { flex: 1; }
+    #popValue { font-size: 13px; min-width: 78px; text-align: right; font-weight: bold; }
+    .result { font-size: 12px; color: #5b3a26; margin-top: 6px; line-height: 1.45; }
+    #resetBtn { margin-top: 10px; padding: 7px; font-size: 13px; cursor: pointer;
+                background: #7a2e1d; color: white; border: none; border-radius: 5px; }
+    #resetBtn:hover { background: #5e2214; }
+    .placeholder { margin-top: 12px; padding: 12px; border: 1px dashed #c9a98f;
+                   border-radius: 6px; font-size: 12px; color: #7a5a44; }
+    #mapPanel { position: relative; flex: 1; min-width: 0; min-height: 0; }
+    /* Collapsible side panel */
+    #chartPanel.collapsed { display: none; }
+    #panelToggle { position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 6;
+                   width: 22px; height: 64px; padding: 0; border: 1px solid #c9a98f; border-left: none;
+                   border-radius: 0 6px 6px 0; background: #7a2e1d; color: white; font-size: 14px;
+                   cursor: pointer; box-shadow: 2px 0 6px #0003; }
+    #panelToggle:hover { background: #5e2214; }
+    #panelToggle:focus-visible { outline: 2px solid #ffd400; outline-offset: 2px; }
+    arcgis-map { display: block; width: 100%; height: 100%; }
+    #mapControl { position: absolute; left: 66px; top: 14px; z-index: 5;
+                  padding: 8px 11px; background: white; border-radius: 5px;
+                  box-shadow: 0 2px 8px #0004; font-size: 13px; }
+    #mapControl label { cursor: pointer; }
+    #tableContainer { flex: 0 0 30%; min-height: 0; width: 100%; }
+    #tableContainer[hidden] { display: none; }
+    arcgis-feature-table { display: block; width: 100%; height: 100%; }
+    #status { font-size: 12px; padding: 5px 14px; color: #3d2a1e;
+              background: #f7efe7; border-top: 1px solid #e6d6c6; }
+    #status.error { color: #ab1616; background: #fff1f1; }
+    @media (max-width: 760px) {
+      #panelToggle { top: 0; left: 50%; transform: translateX(-50%); width: 64px; height: 22px;
+                     border: 1px solid #c9a98f; border-top: none; border-radius: 0 0 6px 6px; }
+      #contentRow { flex-direction: column; }
+      #chartPanel { flex: 0 0 40%; min-width: 0; border-right: none;
+                    border-bottom: 1px solid #ccc; overflow: auto; }
+      #tableContainer { flex-basis: 30%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="appContainer">
+    <header>
+      <h1>Rajasthan Heritage Explorer</h1>
+      <p>UNESCO World Heritage Sites and Census 2011 population across Rajasthan's 33 districts</p>
+    </header>
+
+    <div id="contentRow">
+      <!-- Left panel: intro now, controls and chart arrive in steps 3 to 5 -->
+      <div id="chartPanel">
+        <h2>About this map</h2>
+        <p>Rajasthan has 4 UNESCO World Heritage properties spread over 9 locations: six Hill Forts,
+           the Jantar Mantar observatory, the walled city of Jaipur and Keoladeo National Park.
+           This map shows where they are and how they relate to district population (Census 2011).</p>
+        <h2>How to use</h2>
+        <ol>
+          <li>Click a district or a World Heritage site (diamond) to open its popup. World Heritage popups show a photo and a link to the site's Wikipedia page.</li>
+          <li>Use the layer list (top right) to switch layers on and off.</li>
+          <li>Pick a World Heritage property below to highlight it and dim everything else.</li>
+          <li>Tick the population box and drag the slider to highlight the larger districts.</li>
+          <li>In the table below, click an ID to zoom to that site. The table lists only the sites in view.</li>
+        </ol>
+        <!-- STEP 3: highlight controls -->
+        <div class="ctrl">
+          <h2>Highlight World Heritage</h2>
+          <label for="whsSelect">Choose a World Heritage property</label>
+          <select id="whsSelect">
+            <option value="">— None (show everything) —</option>
+            <option value="ALL">All World Heritage sites (9)</option>
+            <option value="Hill Forts">Hill Forts of Rajasthan (6 forts, 2013)</option>
+            <option value="Jantar Mantar">Jantar Mantar, Jaipur (2010)</option>
+            <option value="Jaipur City">Jaipur City (2019)</option>
+            <option value="Keoladeo">Keoladeo National Park (1985)</option>
+          </select>
+          <div id="whsResult" class="result"></div>
+        </div>
+
+        <div class="ctrl">
+          <h2>Highlight districts by population</h2>
+          <label><input type="checkbox" id="popToggle"> Highlight districts with population above</label>
+          <div class="sliderRow">
+            <input type="range" id="popSlider" min="0.5" max="6.5" step="0.1" value="2.5">
+            <span id="popValue">2.5 million</span>
+          </div>
+          <div id="popResult" class="result"></div>
+        </div>
+
+        <button id="resetBtn" type="button">Reset highlights</button>
+
+        <div class="placeholder">Coming next: district selection with chart (step 4) and heritage catchment buffer (step 5).</div>
+      </div>
+
+      <div id="mapPanel">
+        <button id="panelToggle" type="button" aria-controls="chartPanel" aria-expanded="true"
+                title="Hide side panel">&#9664;</button>
+        <arcgis-map id="map" basemap="topo-vector" center="74.2,26.6" zoom="6">
+          <arcgis-zoom slot="top-left"></arcgis-zoom>
+          <arcgis-home slot="top-left"></arcgis-home>
+          <arcgis-layer-list slot="top-right"></arcgis-layer-list>
+          <arcgis-expand slot="bottom-left" expanded>
+            <arcgis-legend></arcgis-legend>
+          </arcgis-expand>
+        </arcgis-map>
+        <div id="mapControl">
+          <label><input id="showTable" type="checkbox" checked> Show World Heritage table</label>
+        </div>
+      </div>
+    </div>
+
+    <div id="tableContainer">
+      <arcgis-feature-table id="featureTable" reference-element="map"></arcgis-feature-table>
+    </div>
+    <div id="status" role="status">Loading Rajasthan districts and heritage sites...</div>
+  </div>
+
+  <script type="module">
+    const status = document.getElementById("status");
+
+    // Put the three GeoJSON files in the SAME folder as this index.html.
+    const DATA = "./";
+
+    try {
+      const [GeoJSONLayer, reactiveUtils, FeatureEffect, FeatureFilter, Graphic] = await $arcgis.import([
+        "@arcgis/core/layers/GeoJSONLayer.js",
+        "@arcgis/core/core/reactiveUtils.js",
+        "@arcgis/core/layers/support/FeatureEffect.js",
+        "@arcgis/core/layers/support/FeatureFilter.js",
+        "@arcgis/core/Graphic.js"
+      ]);
+
+      const mapElement = document.getElementById("map");
+      const tableElement = document.getElementById("featureTable");
+      const tableContainer = document.getElementById("tableContainer");
+      await mapElement.viewOnReady();
+      await tableElement.componentOnReady();
+      const view = mapElement.view;
+
+      // --------------------------------------------------------------
+      // LAYER 1: Districts (polygons), shaded by Census 2011 population
+      // --------------------------------------------------------------
+      const districtLayer = new GeoJSONLayer({
+        url: DATA + "rajasthan_districts.geojson",
+        title: "Districts (Census 2011 population)",
+        outFields: ["*"],
+        renderer: {
+          type: "class-breaks",
+          field: "population_2011",
+          legendOptions: { title: "Population, 2011" },
+          defaultSymbol: { type: "simple-fill", color: "#eee" },
+          classBreakInfos: [
+            { minValue: 0,       maxValue: 1300000,  label: "< 1.3 million",
+              symbol: { type: "simple-fill", color: "#fdf0e3", outline: { color: "#a0785a", width: 0.6 } } },
+            { minValue: 1300001, maxValue: 1800000,  label: "1.3 to 1.8 million",
+              symbol: { type: "simple-fill", color: "#f6cfa8", outline: { color: "#a0785a", width: 0.6 } } },
+            { minValue: 1800001, maxValue: 2600000,  label: "1.8 to 2.6 million",
+              symbol: { type: "simple-fill", color: "#e99a63", outline: { color: "#a0785a", width: 0.6 } } },
+            { minValue: 2600001, maxValue: 4000000,  label: "2.6 to 4 million",
+              symbol: { type: "simple-fill", color: "#cc6233", outline: { color: "#a0785a", width: 0.6 } } },
+            { minValue: 4000001, maxValue: 10000000, label: "> 4 million",
+              symbol: { type: "simple-fill", color: "#8f3517", outline: { color: "#a0785a", width: 0.6 } } }
+          ]
+        },
+        opacity: 0.75,
+        popupTemplate: {
+          title: "{district} district",
+          expressionInfos: [{
+            // ARCADE: list the World Heritage locations that fall inside this district
+            name: "whsInDistrict",
+            title: "World Heritage locations in this district",
+            expression: `
+              var sites = Intersects(FeatureSetByName($map, "UNESCO World Heritage Sites", ["name"], false), $feature);
+              var names = [];
+              for (var s in sites) { Push(names, s.name); }
+              return IIf(Count(names) == 0, "None", Count(names) + ": " + Concatenate(names, ", "));
+            `
+          }],
+          content: [{
+            type: "fields",
+            fieldInfos: [
+              { fieldName: "population_2011", label: "Population (2011)", format: { digitSeparator: true, places: 0 } },
+              { fieldName: "growth_pct", label: "Growth 2001 to 2011 (%)" },
+              { fieldName: "density_km2", label: "Density (people per km²)" },
+              { fieldName: "literacy_pct", label: "Literacy (%)" },
+              { fieldName: "sex_ratio", label: "Sex ratio (females per 1,000 males)" },
+              { fieldName: "expression/whsInDistrict" }
+            ]
+          }]
+        }
+      });
+
+      // --------------------------------------------------------------
+      // LAYER 2: UNESCO World Heritage Sites (points), by property
+      // --------------------------------------------------------------
+      const whsSymbol = color => ({ type: "simple-marker", style: "diamond", size: 17,
+                                    color, outline: { color: "white", width: 1.5 } });
+      const whsLayer = new GeoJSONLayer({
+        url: DATA + "world_heritage_sites.geojson",
+        title: "UNESCO World Heritage Sites",
+        objectIdField: "whs_id",
+        // Jantar Mantar and the Jaipur Walled City point are ~250 m apart.
+        // Drawing higher IDs first puts Jantar Mantar on top, so it is picked first on click.
+        orderBy: [{ field: "whs_id", order: "descending" }],
+        outFields: ["*"],
+        renderer: {
+          type: "unique-value",
+          field: "wh_group",
+          legendOptions: { title: "World Heritage property" },
+          uniqueValueInfos: [
+            { value: "Hill Forts",    label: "Hill Forts of Rajasthan (2013)", symbol: whsSymbol("#c0392b") },
+            { value: "Jantar Mantar", label: "Jantar Mantar, Jaipur (2010)",   symbol: whsSymbol("#8e44ad") },
+            { value: "Jaipur City",   label: "Jaipur City (2019)",             symbol: whsSymbol("#e67e22") },
+            { value: "Keoladeo",      label: "Keoladeo National Park (1985)",  symbol: whsSymbol("#27ae60") }
+          ]
+        },
+        popupTemplate: {
+          title: "{name}",
+          content: [{
+            // Photo + short summary + link, fetched live from Wikipedia (see wikiCard below)
+            type: "custom",
+            outFields: ["name"],
+            creator: event => wikiCard(event.graphic.attributes.name)
+          }, {
+            type: "fields",
+            fieldInfos: [
+              { fieldName: "wh_property", label: "World Heritage property" },
+              { fieldName: "category", label: "Category" },
+              { fieldName: "year_inscribed", label: "Year inscribed" },
+              { fieldName: "district", label: "District" }
+            ]
+          }, {
+            type: "text",
+            text: "<a href='{unesco_url}' target='_blank' rel='noopener'>View on UNESCO World Heritage Centre</a><br>" +
+                  "<span style='font-size:11px'>© 1992–2026 UNESCO/World Heritage Centre</span>"
+          }]
+        }
+      });
+
+      // --------------------------------------------------------------
+      // WIKIPEDIA PHOTO + LINK FOR EACH WORLD HERITAGE SITE
+      // The Wikipedia REST API returns the article's lead photo, a short
+      // summary and the page URL. Results are cached so each site is
+      // fetched only once.
+      // --------------------------------------------------------------
+      const WIKI_TITLES = {
+        "Chittorgarh Fort": "Chittor Fort",
+        "Kumbhalgarh Fort": "Kumbhalgarh",
+        "Ranthambore Fort": "Ranthambore Fort",
+        "Gagron Fort": "Gagron Fort",
+        "Amber Fort": "Amer Fort",
+        "Jaisalmer Fort": "Jaisalmer Fort",
+        "Jantar Mantar": "Jantar Mantar, Jaipur",
+        "Keoladeo National Park": "Keoladeo National Park",
+        "Jaipur Walled City (point at Hawa Mahal)": "Jaipur"
+      };
+      // Exact Wikipedia pages to link to (overrides the API's URL when present)
+      const WIKI_LINKS = {
+        "Jantar Mantar": "https://en.wikipedia.org/wiki/Jantar_Mantar,_Jaipur"
+      };
+      const wikiCache = {};
+
+      async function wikiCard(siteName) {
+        const title = WIKI_TITLES[siteName] || siteName;
+        const fallbackUrl = WIKI_LINKS[siteName] ||
+                            "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_"));
+        const box = document.createElement("div");
+        box.style.cssText = "font-size:13px;line-height:1.45;margin-bottom:8px";
+        try {
+          if (!wikiCache[title]) {
+            const r = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" +
+                                  encodeURIComponent(title.replace(/ /g, "_")));
+            if (!r.ok) throw new Error("Wikipedia returned " + r.status);
+            wikiCache[title] = await r.json();
+          }
+          const w = wikiCache[title];
+          const pageUrl = WIKI_LINKS[siteName] || w.content_urls?.desktop?.page || fallbackUrl;
+          let img = w.thumbnail?.source || w.originalimage?.source;
+          if (!img) {
+            // Some articles (e.g. Keoladeo) have no lead photo: use the first
+            // real photo in the article, skipping maps, flags and logos.
+            if (!wikiCache[title + "#media"]) {
+              const m = await fetch("https://en.wikipedia.org/api/rest_v1/page/media-list/" +
+                                    encodeURIComponent(title.replace(/ /g, "_")));
+              wikiCache[title + "#media"] = m.ok ? await m.json() : { items: [] };
+            }
+            const photo = (wikiCache[title + "#media"].items || []).find(i =>
+              i.type === "image" && i.srcset && !/\.svg|map|locator|location|flag|logo/i.test(i.title));
+            if (photo) img = "https:" + photo.srcset[0].src;
+          }
+          if (img) {
+            const a = document.createElement("a");
+            a.href = pageUrl; a.target = "_blank"; a.rel = "noopener";
+            const pic = document.createElement("img");
+            pic.src = img;
+            pic.alt = "Photo of " + siteName;
+            pic.style.cssText = "width:100%;max-height:190px;object-fit:cover;border-radius:4px;display:block";
+            a.appendChild(pic);
+            box.appendChild(a);
+            const credit = document.createElement("div");
+            credit.style.cssText = "font-size:10.5px;color:#777;margin:2px 0 6px";
+            credit.textContent = "Photo: Wikimedia Commons, via Wikipedia (credits on the article page)";
+            box.appendChild(credit);
+          }
+          if (w.extract) {
+            const p = document.createElement("p");
+            p.style.margin = "0 0 6px";
+            p.textContent = w.extract.length > 260 ? w.extract.slice(0, 257).trim() + "..." : w.extract;
+            box.appendChild(p);
+          }
+          const link = document.createElement("a");
+          link.href = pageUrl; link.target = "_blank"; link.rel = "noopener";
+          link.textContent = "Read more on Wikipedia →";
+          link.style.fontWeight = "bold";
+          box.appendChild(link);
+        } catch (err) {
+          console.warn("Wikipedia lookup failed:", err);
+          box.innerHTML = `<a href="${fallbackUrl}" target="_blank" rel="noopener"><b>Read about this site on Wikipedia →</b></a>`;
+        }
+        return box;
+      }
+
+      // Order matters: polygons first (bottom), WHS last (top).
+      mapElement.map.addMany([districtLayer, whsLayer]);
+      await Promise.all([districtLayer.load(), whsLayer.load()]);
+
+      // Zoom to Rajasthan once the districts are loaded.
+      const fullExtent = districtLayer.fullExtent;
+      await view.goTo(fullExtent.clone().expand(1.05));
+
+      // --------------------------------------------------------------
+      // FEATURE TABLE (reused from the Top-20 Cities assignment)
+      // Lists the World Heritage locations. Click an ID to zoom to the
+      // site, mark it green and open its popup. Synced to the map extent.
+      // --------------------------------------------------------------
+      let greenHighlight = null;
+
+      async function goToSite(whsId) {
+        const { features } = await whsLayer.queryFeatures({
+          objectIds: [Number(whsId)], outFields: ["*"], returnGeometry: true
+        });
+        const site = features[0];
+        if (!site) return;
+        await view.goTo({ target: site.geometry, zoom: 13 });
+        if (greenHighlight) view.graphics.remove(greenHighlight);
+        greenHighlight = new Graphic({
+          geometry: site.geometry,
+          symbol: { type: "simple-marker", style: "circle", size: 26, color: [35, 183, 90, 0.35],
+                    outline: { color: "#095c2a", width: 2.5 } }
+        });
+        view.graphics.add(greenHighlight);
+        await view.openPopup({ features: [site], location: site.geometry });
+        tableElement.highlightIds.removeAll();
+        tableElement.highlightIds.add(Number(whsId));
+      }
+
+      tableElement.layer = whsLayer;
+      tableElement.tableTemplate = {
+        columnTemplates: [
+          {
+            type: "field", fieldName: "whs_id", label: "ID (click)",
+            formatFunction: ({ value }) => {
+              const link = document.createElement("a");
+              link.href = "#";
+              link.textContent = String(value);
+              link.title = "Go to this World Heritage site";
+              link.style.cssText = "color:#0875b7;text-decoration:underline";
+              link.addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                goToSite(value).catch(console.error);
+              });
+              return link;
+            }
+          },
+          { type: "field", fieldName: "name", label: "Site" },
+          { type: "field", fieldName: "wh_property", label: "World Heritage property" },
+          { type: "field", fieldName: "year_inscribed", label: "Year inscribed" },
+          { type: "field", fieldName: "category", label: "Category" },
+          { type: "field", fieldName: "district", label: "District" }
+        ]
+      };
+
+      reactiveUtils.when(
+        () => view.stationary,
+        () => { if (view.extent) tableElement.filterGeometry = view.extent; },
+        { initial: true }
+      );
+
+      // Collapse / expand the left side panel. The map resizes itself to fill the space.
+      const chartPanel = document.getElementById("chartPanel");
+      const panelToggle = document.getElementById("panelToggle");
+      const isMobile = () => window.matchMedia("(max-width: 760px)").matches;
+      function setPanel(open) {
+        chartPanel.classList.toggle("collapsed", !open);
+        panelToggle.setAttribute("aria-expanded", String(open));
+        panelToggle.title = open ? "Hide side panel" : "Show side panel";
+        panelToggle.innerHTML = isMobile() ? (open ? "&#9650;" : "&#9660;") : (open ? "&#9664;" : "&#9654;");
+      }
+      panelToggle.addEventListener("click", () => setPanel(chartPanel.classList.contains("collapsed")));
+      window.matchMedia("(max-width: 760px)").addEventListener("change",
+        () => setPanel(!chartPanel.classList.contains("collapsed")));
+      setPanel(true);
+
+      document.getElementById("showTable").addEventListener("change", event => {
+        tableContainer.hidden = !event.target.checked;
+      });
+
+      // --------------------------------------------------------------
+      // STEP 3: HIGHLIGHT FEATURES FROM A CHOICE (25 pts)
+      // An attribute query (where clause) picks the matching features;
+      // a FeatureEffect keeps them bright and greys out everything else.
+      // --------------------------------------------------------------
+      const DIM = "grayscale(100%) opacity(25%)";
+      const GLOW = "drop-shadow(0px, 0px, 6px, #ffd400) brightness(115%)";
+      const makeEffect = where => new FeatureEffect({
+        filter: new FeatureFilter({ where }),
+        includedEffect: GLOW,
+        excludedEffect: DIM
+      });
+      const fmtM = v => (v / 1e6).toFixed(1) + " million";
+
+      // 3a. World Heritage dropdown
+      const whsSelect = document.getElementById("whsSelect");
+      const whsResult = document.getElementById("whsResult");
+
+      async function applyWhsHighlight(choice) {
+        if (!choice) {                                   // "None": clear the effects
+          whsLayer.featureEffect = null;
+          whsResult.textContent = "";
+          return;
+        }
+        const where = choice === "ALL" ? "1=1" : `wh_group = '${choice}'`;
+        whsLayer.featureEffect = makeEffect(where);
+
+        // Query the matches: list them and zoom to them.
+        const q = whsLayer.createQuery();
+        q.where = where;
+        q.outFields = ["name", "district", "year_inscribed"];
+        q.returnGeometry = true;
+        const { features } = await whsLayer.queryFeatures(q);
+        whsResult.innerHTML = `<b>${features.length} location(s) highlighted:</b><br>` +
+          features.map(f => `${f.attributes.name} — ${f.attributes.district}`).join("<br>");
+        await view.goTo(features.length === 1
+          ? { target: features[0].geometry, zoom: 11 }
+          : { target: features, padding: 60 });
+      }
+      whsSelect.addEventListener("change", e => applyWhsHighlight(e.target.value).catch(console.error));
+
+      // 3b. Population slider: highlight districts above a threshold
+      const popToggle = document.getElementById("popToggle");
+      const popSlider = document.getElementById("popSlider");
+      const popValue = document.getElementById("popValue");
+      const popResult = document.getElementById("popResult");
+
+      async function applyPopHighlight() {
+        const threshold = Math.round(Number(popSlider.value) * 1e6);
+        popValue.textContent = fmtM(threshold);
+        if (!popToggle.checked) {
+          districtLayer.featureEffect = null;
+          popResult.textContent = "";
+          return;
+        }
+        const where = `population_2011 > ${threshold}`;
+        districtLayer.featureEffect = new FeatureEffect({
+          filter: new FeatureFilter({ where }),
+          includedEffect: "drop-shadow(0px, 0px, 4px, #3d1308)",
+          excludedEffect: "grayscale(100%) opacity(30%)"
+        });
+        const q = districtLayer.createQuery();
+        q.where = where;
+        q.outFields = ["district", "population_2011"];
+        q.orderByFields = ["population_2011 DESC"];
+        const { features } = await districtLayer.queryFeatures(q);
+        popResult.innerHTML = features.length
+          ? `<b>${features.length} of 33 districts</b> have more than ${fmtM(threshold)} people: ` +
+            features.map(f => f.attributes.district).join(", ")
+          : `No district has more than ${fmtM(threshold)} people.`;
+      }
+      popToggle.addEventListener("change", () => applyPopHighlight().catch(console.error));
+      popSlider.addEventListener("input", () => applyPopHighlight().catch(console.error));
+
+      // 3c. Reset everything
+      document.getElementById("resetBtn").addEventListener("click", async () => {
+        whsSelect.value = "";
+        if (greenHighlight) { view.graphics.remove(greenHighlight); greenHighlight = null; }
+        tableElement.highlightIds.removeAll();
+        view.closePopup();
+        popToggle.checked = false;
+        await applyWhsHighlight("");
+        await applyPopHighlight();
+        view.goTo(fullExtent.clone().expand(1.05));
+      });
+
+      const [nD, nW] = await Promise.all([
+        districtLayer.queryFeatureCount(), whsLayer.queryFeatureCount()
+      ]);
+      status.textContent = `Loaded ${nD} districts and ${nW} UNESCO World Heritage locations. ` +
+                           "Click any feature to open its popup, or click an ID in the table.";
+
+    } catch (error) {
+      console.error(error);
+      status.classList.add("error");
+      status.textContent = "Could not load the map: " + error.message +
+        ". Make sure rajasthan_districts.geojson and world_heritage_sites.geojson are in the same folder as index.html and that the page is opened through a web server (Tomcat or Live Server), not by double-clicking.";
+    }
+  </script>
+</body>
+</html>

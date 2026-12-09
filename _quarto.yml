@@ -1,6 +1,8 @@
 
 project:
   type: website
+  resources:
+    - "rajasthan-heritage/**"
 
 website:
   title: "Drishti Gandhi"

@@ -17,6 +17,25 @@ GIS student; interested in remote sensing, spatial data, spatial statistics, and
 ::: {.project}
 
 ::: {.project-text}
+
+### [Rajasthan Heritage Explorer](rajasthan-heritage/index.html)
+
+`UMBC` `WEB GIS` `JAVASCRIPT`
+
+An interactive web map of Rajasthan's districts and UNESCO World Heritage Sites, combining district population data with a heritage-site filter. Built for GES 675 (Web GIS).
+
+:::
+
+::: {.project-image}
+
+[![](images/hawa-mahal.jpg){.project-thumbnail fig-alt="Hawa Mahal, Jaipur"}](rajasthan-heritage/index.html)
+
+:::
+:::
+
+::: {.project}
+
+::: {.project-text}
 ### [Spatial Databases and Reproducible Mapping in R](ges_668/index.qmd)
 
 `UMBC` `SPATIAL DATABASES` `R`
@@ -47,6 +66,7 @@ This project uses satellite imagery and remote sensing methods to analyze land c
 
 ::: {.project-image}
 ![](images/remote-sensing.png)
+:::
 :::
 
 
