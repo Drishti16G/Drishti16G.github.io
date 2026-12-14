@@ -3,6 +3,7 @@ project:
   type: website
   resources:
     - "rajasthan-heritage/**"
+    - "heritage-lens/**"
 
 website:
   title: "Drishti Gandhi"
@@ -27,4 +28,4 @@ execute:
   freeze: false
   cache: false
 
-editor: visual
+editor: visual

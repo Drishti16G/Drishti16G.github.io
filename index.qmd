@@ -18,6 +18,20 @@ GIS student; interested in remote sensing, spatial data, spatial statistics, and
 
 ::: {.project-text}
 
+### [Heritage Lens: UNESCO World Heritage Sites in the U.S.](heritage-lens/index.html)
+
+`UMBC` `WEB GIS` `ARCGIS MAPS SDK` `JAVASCRIPT`
+
+An interactive web map of the 26 UNESCO World Heritage properties in the United States, joined with state-level ACS population and median household income. Users can highlight states by their figures, find the sites inside any state, compare it with the top state and the nation in bar charts, and filter sites by category. Built with the ArcGIS Maps SDK for JavaScript (5.1) for GES 675 (Web GIS).
+
+:::
+
+:::
+
+::: {.project}
+
+::: {.project-text}
+
 ### [Rajasthan Heritage Explorer](rajasthan-heritage/index.html)
 
 `UMBC` `WEB GIS` `JAVASCRIPT`
@@ -106,4 +120,4 @@ personal
 remote sensing  
 umbc  
 
-:::
+:::
