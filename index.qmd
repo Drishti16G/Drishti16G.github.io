@@ -18,7 +18,7 @@ GIS student; interested in remote sensing, spatial data, spatial statistics, and
 
 ::: {.project-text}
 
-### [Heritage Lens: UNESCO World Heritage Sites in the U.S.](heritage-lens/index.html)
+### [Heritage Lens: UNESCO World Heritage Sites in the U.S. and Census Data](heritage-lens/index.html)
 
 `UMBC` `WEB GIS` `ARCGIS MAPS SDK` `JAVASCRIPT`
 
