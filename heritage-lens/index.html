@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GES 675 Final | US World Heritage Explorer</title>
+<meta name="description" content="Web GIS final project: UNESCO World Heritage sites and 
+state population and income, with attribute highlighting and state-by-state spatial analysis.">
+
+<!-- Same ArcGIS Maps SDK version used in class (5.1, web components) -->
+<script type="module" src="https://js.arcgis.com/5.1/"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+/* Layout: header (title + intro) / map + side panel / status bar. Stacks on phones. */
+/* The foundation: global rules*/
+:root{--band:#1f3a2c;--ink:#1d1a17;--muted:#5d5850;--line:#dcd8cf;--panel:#f6f5f1;
+  --cult:#b4532a;--nat:#2f7a43;--mix:#c29a1c;--city:#217bb5;--sel:#e8590c;--focus:#2563eb}
+*{box-sizing:border-box;min-width:0}
+
+/*  */
+
+/*The body: a vertical flexbox  */
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;font:15px/1.5 "Public Sans",Arial,sans-serif;color:var(--ink);background:#fff}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+header{background:var(--band);color:#f3f1ea;padding:12px max(2vw,16px)}
+header h1{margin:0;font-size:clamp(20px,2.4vw,28px);line-height:1.1;font-weight:800}
+header p{margin:4px 0 0;font-size:14px;color:#cfd9d2;max-width:110ch}
+
+/* main fills what the header, table and status bar leave, but never less than --mapmin;
+   overflow:hidden so the map can never spill over the table below it */
+:root{--mapmin:260px}
+main{flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr) 10px var(--pw,430px);grid-template-rows:minmax(0,1fr);min-height:var(--mapmin);overflow:hidden}
+#mapPanel{position:relative;min-height:0}
+arcgis-map{display:block;position:absolute;inset:0}
+.jump{position:absolute;top:12px;left:64px;display:flex;flex-wrap:wrap;gap:6px;z-index:5}
+.resetRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;font-size:13px}
+button.reset{min-height:38px;padding:4px 14px;border-radius:19px;border:1.5px solid var(--sel);background:#fff;color:var(--sel);font-weight:700;cursor:pointer;white-space:nowrap}
+button.reset:hover{background:#fff1e8}
+.jump button.reset{border-color:var(--sel);color:var(--sel)}
+.jump button{min-height:34px;padding:4px 12px;border-radius:17px;border:1px solid #c8c4ba;background:#fff;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 1px 4px #0003}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:14px 16px 28px}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:60vh auto}#panelHandle{display:none}aside{border-left:0;border-top:1px solid var(--line)}.jump{left:12px;top:auto;bottom:44px}}
+/* Collapsible side panel */
+main.collapsed{grid-template-columns:minmax(0,1fr) 0 0}
+main.collapsed #panelHandle{display:none}
+main.collapsed aside{display:none}
+#panelToggle{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:6;width:30px;height:72px;border:1px solid var(--line);border-right:0;
+  border-radius:8px 0 0 8px;background:#fff;box-shadow:-2px 0 6px #0002;cursor:pointer;font-size:18px;font-weight:700;color:var(--band);padding:0}
+#panelToggle:hover{background:#eef3ef}
+
+/* Adapting to phones and collapsing the panel */
+@media (max-width:900px){
+  main.collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:calc(100vh - 140px) 0}
+  #panelToggle{top:auto;bottom:0;right:50%;transform:translateX(50%);width:84px;height:28px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;font-size:15px}
+}
+
+section.tool{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+section.tool h2{margin:0 0 2px;font-size:16px;font-weight:800}
+.tag{font-size:12px;color:var(--muted);margin:0 0 8px}
+details summary{cursor:pointer;font-weight:800;font-size:16px}
+ol.how{margin:8px 0 0;padding-left:20px;font-size:14px}
+ol.how li{margin-bottom:4px}
+label.lbl{display:block;font-size:13px;color:var(--muted);margin:6px 0 4px}
+select,input[type=search]{width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px 10px;font-size:15px}
+.out{font-size:14px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{min-height:32px;padding:3px 10px;border-radius:16px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{border-color:currentColor;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+#chartBox{margin-top:8px}
+.cbox{height:230px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;padding:4px;background:#fff}
+.ckey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.ckey i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#chartBox[hidden]{display:none}
+arcgis-chart{display:block;width:100%;height:100%}
+.cmp{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:13px;margin:4px 0}
+.cmp .t{height:10px;background:var(--panel);border-radius:3px;overflow:hidden}
+.cmp .f{display:block;height:100%;border-radius:3px}
+.cmp b{font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.list{list-style:none;margin:6px 0 0;padding:0}
+ul.list button{width:100%;text-align:left;display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;font-size:14px}
+ul.list button:hover{background:var(--panel)}
+ul.list .yr{color:var(--muted);font-variant-numeric:tabular-nums}
+ul.list .st{grid-column:2/4;font-size:12.5px;color:var(--muted)}
+.flag{color:var(--cult);font-weight:600}
+.muted{color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);line-height:1.5}
+.note a{color:inherit}
+/* State table at the bottom (toggle with "Show table") */
+/* The table may shrink (to 80px) when the window is short, so it never pushes the map below --mapmin */
+#tableContainer{flex:0 1 30vh;min-height:80px;border-top:2px solid var(--line);overflow:auto;background:#fff}
+#tableContainer[hidden]{display:none}
+#stTable{width:100%;border-collapse:collapse;font-size:14px}
+#stTable th{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:0;text-align:left;z-index:1}
+#stTable th button{width:100%;min-height:38px;padding:6px 12px;border:0;background:none;font-weight:700;text-align:inherit;cursor:pointer;white-space:nowrap}
+#stTable th button.num{text-align:right}
+#stTable th button[aria-sort]::after{content:" ▲";font-size:11px}
+#stTable th button[aria-sort=descending]::after{content:" ▼"}
+#stTable .hint{font-weight:400;color:var(--muted);font-size:12px}
+#stTable td{padding:6px 12px;border-bottom:1px solid #eeebe4;white-space:nowrap}
+#stTable td.num{text-align:right;font-variant-numeric:tabular-nums}
+#stTable tbody tr:hover{background:#f8f7f3}
+#stTable tr.on{background:#fff1e8}
+#stTable button.count{min-width:34px;min-height:28px;border:1.5px solid var(--sel);border-radius:14px;background:#fff;color:var(--sel);font-weight:800;cursor:pointer}
+#stTable button.count:hover{background:var(--sel);color:#fff}
+#stTable button.oid{border:0;background:none;padding:2px 4px;color:#0875b7;text-decoration:underline;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+#stTable button.oid:hover{color:#05507e}
+.jump label.tbl{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border-radius:17px;border:1px solid #c8c4ba;background:#fff;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 1px 4px #0003}
+/* Phones: the page scrolls (map, then tools, then table) instead of squeezing everything into one screen */
+@media (max-width:900px){html,body{height:auto}body{min-height:100%}main{flex:none;overflow:visible}#mapPanel{min-height:60vh}#tableContainer{flex:none;height:40vh}}
+/* Drag handles: ⇕ above the table, ⇔ beside the side panel */
+.handle{display:flex;align-items:center;justify-content:center;background:var(--panel);color:#8a857c;user-select:none;touch-action:none;z-index:7}
+.handle:hover,.handle.drag{background:#fff1e8;color:var(--sel)}
+.handle:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.handle span{font-size:13px;font-weight:700;line-height:1;pointer-events:none}
+#tblHandle{flex:0 0 12px;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#tblHandle[hidden]{display:none}
+#panelHandle{cursor:col-resize;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+body.resizing,body.resizing *{user-select:none}
+body.resizing.rows,body.resizing.rows *{cursor:row-resize!important}
+body.resizing.cols,body.resizing.cols *{cursor:col-resize!important}
+body.resizing arcgis-map{pointer-events:none}
+#status{font-size:13px;padding:5px 14px;color:#173750;background:#f4f8fb;border-top:1px solid #e0e5e9}
+#status.error{color:#ab1616;background:#fff1f1}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>US World Heritage Explorer</h1>
+  <p>Where are America's 26 UNESCO World Heritage properties, and how do the states that hold them compare in population and income? This map brings together the World Heritage sites and state census data, with tools to highlight states by their figures and to compare any state with the top state and the nation.</p>
+</header>
+
+<main>
+  <div id="mapPanel">
+    <arcgis-map id="map" basemap="topo-vector" center="-96,38" zoom="4">
+      <arcgis-home slot="top-left"></arcgis-home>
+      <arcgis-expand id="layersExpand" slot="top-right" expand-icon="layers" expand-tooltip="Layers (eye to show or hide)">
+        <arcgis-layer-list id="layerList"></arcgis-layer-list>
+      </arcgis-expand>
+      <arcgis-expand slot="bottom-left" expand-icon="legend" expand-tooltip="Legend">
+        <arcgis-legend></arcgis-legend>
+      </arcgis-expand>
+      <arcgis-scale-bar slot="bottom-left" unit="dual"></arcgis-scale-bar>
+      <arcgis-basemap-toggle slot="bottom-right" next-basemap="hybrid"></arcgis-basemap-toggle>
+    </arcgis-map>
+    <div class="jump" role="group" aria-label="Jump to region">
+      <button data-r="l48">Lower 48</button><button data-r="ak">Alaska</button><button data-r="hi">Hawaiʻi</button><button data-r="pr">Puerto Rico</button>
+      <button class="reset" data-reset title="Clear every selection and return to the Lower 48">↺ Reset</button>
+      <label class="tbl"><input type="checkbox" id="showTable"> Show table</label>
+    </div>
+    <button id="panelToggle" aria-controls="sidePanel" aria-expanded="true" title="Hide the side panel">›</button>
+  </div>
+
+  <div id="panelHandle" class="handle" role="separator" aria-orientation="vertical" aria-controls="sidePanel" aria-label="Resize the side panel (drag, or use the arrow keys; double-click to reset)" tabindex="0" title="Drag to resize the panel · double-click to reset"><span>⇔</span></div>
+  <aside id="sidePanel" aria-label="Tools">
+    <section class="tool">
+      <details>
+        <summary>How to use this map</summary>
+        <ol class="how">
+          <li><b>Layers:</b> open the layers button (top right of the map) and click the <b>eye</b> beside a layer to show or hide it. The legend is bottom left.</li>
+          <li><b>Click anything</b> on the map (a World Heritage site or a state) to open its pop-up.</li>
+          <li><b>Highlight states:</b> pick a condition in tool 1. Matching states light up on the map and are listed.</li>
+          <li><b>Analyse a state:</b> pick a state in tool 2. The app finds the World Heritage sites inside it (intersect) and highlights them, and two bar charts compare the state's population and income with the top state and the U.S.</li>
+          <li><b>Site register:</b> pick one of the 26 sites from the menu in tool 3. The map zooms to it and runs tool 2 for its state. The category buttons filter the map and the menu.</li>
+          <li><b>State table</b> (bottom): every state with its capital, population, median household income and number of World Heritage sites. Click an <b>ObjectID</b> to zoom to that state and see its figures; click a <b>site number</b> to highlight that state's sites. Tick <b>Show table</b> on the map to open it.</li>
+        </ol>
+      </details>
+    </section>
+
+    <div class="resetRow">
+      <span class="muted" id="selInfo">No selection.</span>
+      <button class="reset" data-reset title="Clear every selection and return to the Lower 48">↺ Reset selection</button>
+    </div>
+
+    <section class="tool" aria-labelledby="t1">
+      <h2 id="t1">1. Highlight states by their figures</h2>
+      <p class="tag">Attribute selection on the state census layer</p>
+      <label class="lbl" for="ruleSel">Highlight states where…</label>
+      <select id="ruleSel">
+        <option value="">Choose a condition</option>
+        <option value="pop10m">Population is over 10 million</option>
+        <option value="pop1mUnder">Population is under 1 million</option>
+        <option value="incAbove">Median household income is above the U.S. median ($80,734)</option>
+        <option value="inc100k">Median household income is $100,000 or more</option>
+        <option value="incUnder65">Median household income is under $65,000</option>
+        <option value="dens200">Density is over 200 people per square mile</option>
+        <option value="hasSite">The state has at least one World Heritage site</option>
+      </select>
+      <div class="out" id="ruleOut" aria-live="polite"></div>
+    </section>
+
+    <section class="tool" aria-labelledby="t2">
+      <h2 id="t2">2. Analyse a state: its sites and how it compares</h2>
+      <p class="tag">Spatial selection: the state polygon <b>intersects</b> the NPS property boundaries (the same rule gives the table's counts) · charts compare the state with the top state and the U.S.</p>
+      <label class="lbl" for="stateSel">Choose a state</label>
+      <select id="stateSel"><option value="">Loading states…</option></select>
+      <div class="out" id="stateOut" aria-live="polite"><p class="muted" style="margin:6px 0 0">Choose a state to see its World Heritage sites and how its population and income compare with the top state and the U.S.</p></div>
+      <div id="chartBox" hidden>
+        <div class="ckey"><span><i style="background:#e8590c"></i>Selected state</span><span><i style="background:#1f4e79"></i>Highest of the 50 states</span><span><i style="background:#8a857c"></i>United States</span></div>
+        <div class="cbox"><arcgis-chart id="popChart"></arcgis-chart></div>
+        <div class="cbox"><arcgis-chart id="incChart"></arcgis-chart></div>
+        <p class="note" id="chartNote"></p>
+      </div>
+    </section>
+
+    <section class="tool" aria-labelledby="t3">
+      <h2 id="t3">3. Site register</h2>
+      <p class="tag">All 26 U.S. World Heritage properties</p>
+      <label class="lbl" for="siteSel">Choose a World Heritage site</label>
+      <select id="siteSel"></select>
+      <label class="lbl" style="margin-top:10px">Show categories on the map and in the menu</label>
+      <div class="chips" id="chips"></div>
+      <div class="out" id="siteOut" aria-live="polite"></div>
+    </section>
+
+    <p class="note">
+      <b>Data.</b> World Heritage boundaries: National Park Service Cultural Resources GIS, <a href="https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/WASO_CRGIS_WHS_Map2023/FeatureServer">WASO_CRGIS_WHS_Map2023</a> (24 of 26 properties; <span class="flag">Approx.</span> marks the two newest, Hopewell 2023 and Okefenokee 2026, shown as approximate points). Frank Lloyd Wright building locations: UNESCO nomination dossier (2019). Site facts: <a href="https://whc.unesco.org/en/statesparties/us">UNESCO World Heritage Centre</a>.
+      State population and median household income: U.S. Census Bureau ACS 2020–2024 5-year estimates via Esri Living Atlas; U.S. median income is the Census Bureau's published national figure.  Basemaps: Esri.
+    </p>
+  </aside>
+</main>
+<div id="tblHandle" class="handle" role="separator" aria-orientation="horizontal" aria-controls="tableContainer" aria-label="Resize the table (drag, or use the arrow keys; double-click to reset)" tabindex="0" title="Drag to resize the table · double-click to reset" hidden><span>⇕</span></div>
+<div id="tableContainer" hidden>
+  <table id="stTable" aria-label="States: capital, population, median household income and number of World Heritage sites">
+    <thead><tr>
+      <th><button data-sort="oid" class="num">ObjectID <span class="hint">(click)</span></button></th>
+      <th><button data-sort="name">State</button></th>
+      <th><button data-sort="capital">Capital</button></th>
+      <th><button data-sort="pop" class="num">Population</button></th>
+      <th><button data-sort="inc" class="num">Median household income</button></th>
+      <th><button data-sort="sites" class="num">UNESCO sites <span class="hint">(click a number)</span></button></th>
+    </tr></thead>
+    <tbody><tr><td colspan="6" class="muted" style="padding:10px">Loading state figures…</td></tr></tbody>
+  </table>
+</div>
+<div id="status" role="status">Loading the map and its layers…</div>
+
+<script type="module">
+// ======================================================================
+// Shared data and helpers
+// ======================================================================
+const $ = id => document.getElementById(id);
+
+// Collapsible side panel (works even before the map has loaded)
+{
+  const btn = $("panelToggle"), main = document.querySelector("main"), narrow = () => innerWidth <= 900;
+  const paint = open => {
+    btn.setAttribute("aria-expanded", open);
+    btn.textContent = narrow() ? (open ? "▾ Tools" : "▴ Tools") : (open ? "›" : "‹");
+    btn.title = open ? "Hide the side panel" : "Show the side panel";
+  };
+  btn.onclick = () => { const open = main.classList.toggle("collapsed") === false; paint(open);
+    if (open && narrow()) $("sidePanel").scrollIntoView({behavior: "smooth"}); };
+  addEventListener("resize", () => paint(!main.classList.contains("collapsed")));
+  paint(true);
+  // Show / hide the state table (as in the Top 20 Cities assignment)
+  $("showTable").onchange = e => { $("tableContainer").hidden = $("tblHandle").hidden = !e.target.checked; };
+
+  // ---- Drag handles (the map resizes itself to fill what's left) ----
+  const tbl = $("tableContainer"), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // Largest table height that still leaves the map its minimum (--mapmin) between the header and the table
+  const tblMax = () => innerHeight - document.querySelector("header").offsetHeight - $("status").offsetHeight - $("tblHandle").offsetHeight
+    - parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mapmin") || 260);
+  const setTbl = px => tbl.style.flexBasis = clamp(px, 80, Math.max(80, tblMax())) + "px";
+  const panMax = () => Math.min(760, innerWidth * 0.6);
+  const setPan = px => main.style.setProperty("--pw", clamp(px, 300, panMax()) + "px");
+  const drag = (handle, axis, onMove) => {
+    handle.addEventListener("pointerdown", e => {
+      e.preventDefault(); handle.setPointerCapture(e.pointerId);
+      handle.classList.add("drag"); document.body.classList.add("resizing", axis);
+      const move = ev => onMove(ev);
+      const up = () => { handle.classList.remove("drag"); document.body.classList.remove("resizing", axis);
+        handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up); };
+      handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
+    });
+  };
+  // Table: its height = distance from the pointer to the bottom of the window, minus the status bar
+  drag($("tblHandle"), "rows", e => setTbl(innerHeight - e.clientY - $("status").offsetHeight - 6));
+  $("tblHandle").ondblclick = () => tbl.style.flexBasis = "";
+  $("tblHandle").onkeydown = e => { const d = {ArrowUp: 30, ArrowDown: -30}[e.key];
+    if (d) { e.preventDefault(); setTbl(tbl.getBoundingClientRect().height + d); } };
+  // Side panel: its width = distance from the pointer to the right edge of the window
+  drag($("panelHandle"), "cols", e => setPan(main.getBoundingClientRect().right - e.clientX - 5));
+  $("panelHandle").ondblclick = () => main.style.removeProperty("--pw");
+  $("panelHandle").onkeydown = e => { const d = {ArrowLeft: 30, ArrowRight: -30}[e.key];
+    if (d) { e.preventDefault(); setPan($("sidePanel").getBoundingClientRect().width + d); } };
+  // Keep sizes inside the limits if the window gets smaller
+  addEventListener("resize", () => {
+    if (tbl.style.flexBasis) setTbl(parseFloat(tbl.style.flexBasis));
+    const pw = main.style.getPropertyValue("--pw"); if (pw) setPan(parseFloat(pw));
+  });
+}
+
+// State capitals (not in the census layer), keyed by the Census state name
+const CAPITALS = {Alabama:"Montgomery", Alaska:"Juneau", Arizona:"Phoenix", Arkansas:"Little Rock", California:"Sacramento",
+  Colorado:"Denver", Connecticut:"Hartford", Delaware:"Dover", "District of Columbia":"Washington (federal district)", Florida:"Tallahassee",
+  Georgia:"Atlanta", Hawaii:"Honolulu", Idaho:"Boise", Illinois:"Springfield", Indiana:"Indianapolis", Iowa:"Des Moines",
+  Kansas:"Topeka", Kentucky:"Frankfort", Louisiana:"Baton Rouge", Maine:"Augusta", Maryland:"Annapolis", Massachusetts:"Boston",
+  Michigan:"Lansing", Minnesota:"Saint Paul", Mississippi:"Jackson", Missouri:"Jefferson City", Montana:"Helena", Nebraska:"Lincoln",
+  Nevada:"Carson City", "New Hampshire":"Concord", "New Jersey":"Trenton", "New Mexico":"Santa Fe", "New York":"Albany",
+  "North Carolina":"Raleigh", "North Dakota":"Bismarck", Ohio:"Columbus", Oklahoma:"Oklahoma City", Oregon:"Salem",
+  Pennsylvania:"Harrisburg", "Rhode Island":"Providence", "South Carolina":"Columbia", "South Dakota":"Pierre", Tennessee:"Nashville",
+  Texas:"Austin", Utah:"Salt Lake City", Vermont:"Montpelier", Virginia:"Richmond", Washington:"Olympia", "West Virginia":"Charleston",
+  Wisconsin:"Madison", Wyoming:"Cheyenne", "Puerto Rico":"San Juan"};
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => v == null || !isFinite(v) ? "–" : Math.round(v).toLocaleString("en-US");
+const usd = v => v == null || !isFinite(v) ? "–" : "$" + Math.round(v).toLocaleString("en-US");
+const statusEl = $("status");
+const setStatus = (msg, err) => { statusEl.textContent = msg; statusEl.classList.toggle("error", !!err); };
+
+const WHS_URL  = "https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/WASO_CRGIS_WHS_Map2023/FeatureServer/4";
+const ACS_POP  = "https://P3ePLMYs2RVChkJx.svcs.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/ACS_Population_View_Boundaries/FeatureServer";
+const ACS_INC  = "https://P3ePLMYs2RVChkJx.svcs.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/ACS_Median_Household_Income_View_Boundaries/FeatureServer";
+const SQMI = 2589988.11;          // square metres per square mile
+const US_MEDIAN_INC = 80734;      // Census Bureau, ACS 2020–2024 5-year, United States
+const CAT = {Cultural:"#b4532a", Natural:"#2f7a43", Mixed:"#c29a1c"};
+
+// oid = OBJECTID in the NPS hosted layer; null = not in that layer (approximate point)
+// st = states the property lies in, spelled as in the Census state layer
+const SITES = [
+ {oid:1, name:"Kluane / Wrangell-St. Elias / Glacier Bay / Tatshenshini-Alsek", states:"Alaska (shared with Canada)", st:["Alaska"], year:1979, cat:"Natural", whc:72},
+ {oid:2, name:"Carlsbad Caverns National Park", states:"New Mexico", st:["New Mexico"], year:1995, cat:"Natural", whc:721},
+ {oid:3, name:"Yosemite National Park", states:"California", st:["California"], year:1984, cat:"Natural", whc:308},
+ {oid:4, name:"Yellowstone National Park", states:"Wyoming, Montana, Idaho", st:["Wyoming","Montana","Idaho"], year:1978, cat:"Natural", whc:28},
+ {oid:5, name:"Redwood National and State Parks", states:"California", st:["California"], year:1980, cat:"Natural", whc:134},
+ {oid:6, name:"Olympic National Park", states:"Washington", st:["Washington"], year:1981, cat:"Natural", whc:151},
+ {oid:7, name:"Mesa Verde National Park", states:"Colorado", st:["Colorado"], year:1978, cat:"Cultural", whc:27},
+ {oid:8, name:"Mammoth Cave National Park", states:"Kentucky", st:["Kentucky"], year:1981, cat:"Natural", whc:150},
+ {oid:9, name:"Hawaiʻi Volcanoes National Park", states:"Hawaiʻi", st:["Hawaii"], year:1987, cat:"Natural", whc:409},
+ {oid:10, name:"Great Smoky Mountains National Park", states:"Tennessee, North Carolina", st:["Tennessee","North Carolina"], year:1983, cat:"Natural", whc:259},
+ {oid:11, name:"Waterton Glacier International Peace Park", states:"Montana (shared with Canada)", st:["Montana"], year:1995, cat:"Natural", whc:354},
+ {oid:12, name:"Everglades National Park", states:"Florida", st:["Florida"], year:1979, cat:"Natural", whc:76, danger:true},
+ {oid:13, name:"Chaco Culture", states:"New Mexico", st:["New Mexico"], year:1987, cat:"Cultural", whc:353},
+ {oid:14, name:"Cahokia Mounds State Historic Site", states:"Illinois", st:["Illinois"], year:1982, cat:"Cultural", whc:198},
+ {oid:15, name:"Grand Canyon National Park", states:"Arizona", st:["Arizona"], year:1979, cat:"Natural", whc:75},
+ {oid:16, name:"Statue of Liberty", states:"New York, New Jersey", st:["New York","New Jersey"], year:1984, cat:"Cultural", whc:307},
+ {oid:17, name:"Monticello and the University of Virginia in Charlottesville", states:"Virginia", st:["Virginia"], year:1987, cat:"Cultural", whc:442},
+ {oid:18, name:"Independence Hall", states:"Pennsylvania", st:["Pennsylvania"], year:1979, cat:"Cultural", whc:78},
+ {oid:19, name:"Taos Pueblo", states:"New Mexico", st:["New Mexico"], year:1992, cat:"Cultural", whc:492},
+ {oid:20, name:"Monumental Earthworks of Poverty Point", states:"Louisiana", st:["Louisiana"], year:2014, cat:"Cultural", whc:1435},
+ {oid:21, name:"San Antonio Missions", states:"Texas", st:["Texas"], year:2015, cat:"Cultural", whc:1466},
+ {oid:22, name:"The 20th-Century Architecture of Frank Lloyd Wright", states:"8 buildings in AZ, CA, IL, NY, PA, WI", st:["Arizona","California","Illinois","New York","Pennsylvania","Wisconsin"], year:2019, cat:"Cultural", whc:1496,
+  // The 8 component buildings, one dot each. Coordinates: UNESCO nomination dossier (2019), executive summary;
+  // Hollyhock House corrected (the dossier's latitude, 34°5'0.54", is a typo; 34°06'00" N per NRHP / Barnsdall Park).
+  parts: [
+   {name:"Unity Temple",                       city:"Oak Park, Illinois",        st:"Illinois",     lat:41.88842, lon:-87.79660},
+   {name:"Frederick C. Robie House",           city:"Chicago, Illinois",         st:"Illinois",     lat:41.78972, lon:-87.59585},
+   {name:"Taliesin",                           city:"Spring Green, Wisconsin",   st:"Wisconsin",    lat:43.14110, lon:-90.07027},
+   {name:"Hollyhock House",                    city:"Los Angeles, California",   st:"California",   lat:34.10000, lon:-118.29444},
+   {name:"Fallingwater",                       city:"Mill Run, Pennsylvania",    st:"Pennsylvania", lat:39.90557, lon:-79.46648},
+   {name:"Herbert and Katherine Jacobs House", city:"Madison, Wisconsin",        st:"Wisconsin",    lat:43.05858, lon:-89.44160},
+   {name:"Taliesin West",                      city:"Scottsdale, Arizona",       st:"Arizona",      lat:33.60912, lon:-111.84564},
+   {name:"Solomon R. Guggenheim Museum",       city:"New York, New York",        st:"New York",     lat:40.78270, lon:-73.95982}]},
+ {oid:23, name:"Papahānaumokuākea", states:"Hawaiʻi", st:["Hawaii"], year:2010, cat:"Mixed", whc:1326, marine:true},
+ {oid:24, name:"La Fortaleza and San Juan National Historic Site", states:"Puerto Rico", st:["Puerto Rico"], year:1983, cat:"Cultural", whc:266},
+ {oid:null, key:"hopewell", name:"Hopewell Ceremonial Earthworks", states:"Ohio", st:["Ohio"], year:2023, cat:"Cultural", whc:1689, lon:-83.006, lat:39.376},
+ {oid:null, key:"okefenokee", name:"Okefenokee National Wildlife Refuge", states:"Georgia, Florida", st:["Georgia","Florida"], year:2026, cat:"Natural", whc:1751, lon:-82.30, lat:30.80}
+];
+SITES.forEach(s => { if (!s.key) s.key = "oid" + s.oid; s.approx = s.oid === null; });
+const byKey = Object.fromEntries(SITES.map(s => [s.key, s]));
+const byOid = Object.fromEntries(SITES.filter(s => s.oid).map(s => [s.oid, s]));
+
+// Centroid of the largest ring (one sensible dot for multipart sites)
+function ringStats(r) {
+  let a = 0, cx = 0, cy = 0;
+  for (let i = 0; i < r.length - 1; i++) {
+    const [x0, y0] = r[i], [x1, y1] = r[i + 1], c = x0 * y1 - x1 * y0;
+    a += c; cx += (x0 + x1) * c; cy += (y0 + y1) * c;
+  }
+  a /= 2;
+  return a ? {area: Math.abs(a), x: cx / (6 * a), y: cy / (6 * a)} : {area: 0, x: r[0][0], y: r[0][1]};
+}
+// Point ids (fid) for a site's dots; for a multi-building site, only the buildings in one state if given
+const fidsFor = (s, stateName) => s.parts
+  ? s.parts.filter(p => p.fid && (!stateName || p.st === stateName)).map(p => p.fid)
+  : (s.fid ? [s.fid] : []);
+const siteHtml = (s, part) => {
+  if (!s) return "No details for this feature.";
+  const link = s.whc ? `https://whc.unesco.org/en/list/${s.whc}` : "https://whc.unesco.org/en/statesparties/us";
+  return `${part ? `<p style="margin:0 0 6px"><b>${esc(part.name)}</b>, ${esc(part.city)} · building ${s.parts.indexOf(part) + 1} of ${s.parts.length} in this property</p>` : ""}
+    <p style="margin:0 0 6px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${CAT[s.cat]}"></span>
+    <b>${s.cat}</b> property · inscribed <b>${s.year}</b></p>
+    <p style="margin:0 0 6px">${esc(s.states)}</p>
+    ${s.danger ? '<p style="margin:0 0 6px;color:#b4532a"><b>On the List of World Heritage in Danger</b></p>' : ""}
+    ${s.unit ? `<p style="margin:0 0 6px">NPS unit: ${esc(s.unit)}</p>` : ""}
+    <p style="margin:0 0 6px;color:#5d5850">${s.approx ? "Location is approximate: this property is not yet in the NPS boundary layer." : "Boundary: NPS Cultural Resources GIS hosted layer."}</p>
+    <a href="${link}" target="_blank" rel="noopener">UNESCO listing ↗</a>`;
+};
+
+try {
+  // ======================================================================
+  // Load the SDK modules and wait for the map and chart components
+  // ======================================================================
+  const [FeatureLayer, GroupLayer, Graphic, Extent, Polygon, intersectionOperator, Point] = await $arcgis.import([
+    "@arcgis/core/layers/FeatureLayer.js",
+    "@arcgis/core/layers/GroupLayer.js",
+    "@arcgis/core/Graphic.js",
+    "@arcgis/core/geometry/Extent.js",
+    "@arcgis/core/geometry/Polygon.js",
+    "@arcgis/core/geometry/operators/intersectionOperator.js",
+    "@arcgis/core/geometry/Point.js"
+  ]);
+  // A real Point (WGS84) for goTo and pop-ups: unlike a Graphic, view.goTo() and openPopup()
+  // don't reliably turn a plain {type:"point"} object into a point, and the map can land elsewhere.
+  const lonLat = (lon, lat) => new Point({longitude: lon, latitude: lat});
+  const { createModel } = await $arcgis.import("@arcgis/charts-components/model/shared/setup-utils.js");
+
+  const mapEl = $("map"), popChartEl = $("popChart"), incChartEl = $("incChart");
+  await mapEl.viewOnReady();
+  await Promise.all([popChartEl.componentOnReady(), incChartEl.componentOnReady()]);
+  const view = mapEl.view, map = mapEl.map;
+  $("layersExpand").expanded = innerWidth > 900;
+
+  const REG = {
+    l48: new Extent({xmin:-125, ymin:24, xmax:-66, ymax:50, spatialReference:{wkid:4326}}),
+    ak:  new Extent({xmin:-170, ymin:52, xmax:-130, ymax:71, spatialReference:{wkid:4326}}),
+    hi:  new Extent({xmin:-180, ymin:18.5, xmax:-154, ymax:29, spatialReference:{wkid:4326}}),
+    pr:  new Extent({xmin:-67.4, ymin:17.8, xmax:-65.4, ymax:18.6, spatialReference:{wkid:4326}})
+  };
+  document.querySelectorAll(".jump button[data-r]").forEach(b => b.onclick = () => view.goTo(REG[b.dataset.r]).catch(() => {}));
+  view.goTo(REG.l48, {animate: false}).catch(() => {});
+
+  // ======================================================================
+  // LAYER: state census data (Esri Living Atlas, ACS "Latest", State level)
+  // minScale/maxScale 0 keeps states at every zoom (the service would switch to counties)
+  // ======================================================================
+  const density = a => a.ALAND > 0 && a.B01001_001E != null ? a.B01001_001E / (a.ALAND / SQMI) : null;
+  const ramp = (breaks, colors, fmt) => breaks.slice(0, -1).map((b, i) => ({
+    minValue: b, maxValue: breaks[i + 1],
+    label: i === breaks.length - 2 ? `${fmt(b)} or more` : `${fmt(b)} – ${fmt(breaks[i + 1])}`,
+    symbol: {type:"simple-fill", color: colors[i], outline: {color:[255,255,255,.6], width:.6}}}));
+  const noData = {type:"simple-fill", color:[200,200,200,.5], outline:{color:[255,255,255,.6], width:.6}};
+
+  const popState = new FeatureLayer({
+    url: ACS_POP, layerId: 0, title: "Population density by state (ACS)", opacity: .75, minScale: 0, maxScale: 0, outFields: ["*"],
+    renderer: {type:"class-breaks",
+      valueExpression: "var a = $feature.ALAND; if (IsEmpty(a) || a <= 0) { return null }; return $feature.B01001_001E / (a / 2589988.11);",
+      valueExpressionTitle: "People per square mile", defaultSymbol: noData, defaultLabel: "No data",
+      classBreakInfos: ramp([0, 25, 50, 100, 200, 500, 1e9], ["#eef3f9","#c6d8ec","#8fb4dc","#5288c4","#2c5f9e","#173a6b"], num)},
+    popupTemplate: {title: "{NAME}", outFields: ["*"], content: f => { const a = f.graphic.attributes;
+      return `<p style="margin:0 0 4px">Total population: <b>${num(a.B01001_001E)}</b></p>
+        <p style="margin:0 0 4px">Density: <b>${num(density(a))}</b> people per sq mi</p>
+        <p style="margin:0;color:#5d5850;font-size:13px">ACS 2020–2024 5-year estimate.</p>`; }}
+  });
+  const incState = new FeatureLayer({
+    url: ACS_INC, layerId: 0, title: "Median household income by state (ACS)", opacity: .75, minScale: 0, maxScale: 0, outFields: ["*"], visible: false,
+    renderer: {type:"class-breaks", field: "B19049_001E", legendOptions: {title: "Median household income"}, defaultSymbol: noData, defaultLabel: "No estimate",
+      classBreakInfos: ramp([0, 65000, 72000, 80000, 90000, 100000, 1e9], ["#f1f7f7","#c8e3e3","#92c6c8","#58a1a7","#2d7a83","#134e58"], usd)},
+    popupTemplate: {title: "{NAME}", outFields: ["*"], content: f => { const a = f.graphic.attributes;
+      return `<p style="margin:0 0 4px">Median household income: <b>${usd(a.B19049_001E)}</b>${a.B19049_001M != null ? ` (± ${usd(a.B19049_001M)})` : ""}</p>
+        <p style="margin:0;color:#5d5850;font-size:13px">ACS 2020–2024 5-year estimate; U.S. median ${usd(US_MEDIAN_INC)}.</p>`; }}
+  });
+
+  // ======================================================================
+  // LAYER: UNESCO World Heritage sites (NPS hosted boundaries + client-side dots)
+  // ======================================================================
+  const pairs = SITES.filter(s => s.oid).map(s => `${s.oid},'${s.cat}'`).join(",");
+  const fill = hex => { const n = parseInt(hex.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
+    return {type:"simple-fill", color:[...rgb, .35], outline:{color:rgb, width:1.4}}; };
+  const bnd = new FeatureLayer({
+    url: WHS_URL, title: "Property boundaries (NPS)", outFields: ["OBJECTID","UNIT"],
+    renderer: {type:"unique-value", valueExpression: `Decode($feature.OBJECTID, ${pairs}, 'Other')`, valueExpressionTitle: "Category",
+      uniqueValueInfos: Object.keys(CAT).map(c => ({value:c, label:c, symbol:fill(CAT[c])}))},
+    popupTemplate: {outFields: ["*"], title: f => esc(byOid[f.graphic.attributes.OBJECTID]?.name || "World Heritage property"),
+      content: f => { const s = byOid[f.graphic.attributes.OBJECTID]; if (s) s.unit = f.graphic.attributes.UNIT; return siteHtml(s); }}
+  });
+  const heritage = new GroupLayer({title: "UNESCO World Heritage sites", layers: [bnd]});
+  // Layer list (eye icons): open the heritage group so its layers show their own eyes. Set before adding layers.
+  $("layerList").listItemCreatedFunction = e => { if (e.item.layer === heritage) e.item.open = true; };
+  map.addMany([popState, incState, heritage]);
+
+  let pts = null;
+  const bq = await bnd.queryFeatures({where: "1=1", outFields: ["OBJECTID","UNIT"], returnGeometry: true, outSpatialReference: {wkid: 4326}});
+  bq.features.forEach(f => {
+    const s = byOid[f.attributes.OBJECTID]; if (!s || !f.geometry) return;
+    s.unit = f.attributes.UNIT; s.geom = f.geometry;
+    const big = f.geometry.rings.map(ringStats).reduce((m, r) => r.area > m.area ? r : m);
+    s.lon = big.x; s.lat = big.y;
+  });
+  let fid = 1;
+  pts = new FeatureLayer({
+    title: "Site locations", geometryType: "point", spatialReference: {wkid: 4326}, objectIdField: "fid", outFields: ["*"],
+    fields: [{name:"fid", type:"oid"}, {name:"key", type:"string"}, {name:"cat", type:"string"}, {name:"name", type:"string"},
+             {name:"part", type:"integer"}],
+    // One dot per site, except multi-building sites (Frank Lloyd Wright): one dot per building, labelled with its name
+    source: SITES.filter(s => s.parts || s.lon != null).flatMap(s => s.parts
+      ? s.parts.map((p, i) => new Graphic({geometry: {type:"point", x: p.lon, y: p.lat, spatialReference: {wkid: 4326}},
+          attributes: {fid: p.fid = fid++, key: s.key, cat: s.cat, name: `${p.name} (Frank Lloyd Wright)`, part: i}}))
+      : [new Graphic({geometry: {type:"point", x: s.lon, y: s.lat, spatialReference: {wkid: 4326}},
+          attributes: {fid: s.fid = fid++, key: s.key, cat: s.cat, name: s.name, part: -1}})]),
+    renderer: {type:"unique-value", field:"cat", uniqueValueInfos: Object.keys(CAT).map(c => ({value:c, label:c,
+      symbol:{type:"simple-marker", size:12, color:CAT[c], outline:{color:"#ffffff", width:1.8}}}))},
+    labelingInfo: [{labelExpressionInfo: {expression: "$feature.name"}, minScale: 4e6,
+      symbol: {type:"text", color:"#1d1a17", haloColor:"#ffffff", haloSize:1.5, font:{size:11, weight:"bold"}}}],
+    popupTemplate: {outFields: ["*"], title: f => esc(byKey[f.graphic.attributes.key]?.name), content: f => { const a = f.graphic.attributes, s = byKey[a.key]; return siteHtml(s, s?.parts?.[a.part]); }}
+  });
+  heritage.add(pts);
+
+
+  // ======================================================================
+  // State figures, loaded once (used by tools 1 and 2)
+  // ======================================================================
+  await Promise.all([popState.load(), incState.load()]);
+  const POID = popState.objectIdField, IOID = incState.objectIdField;
+  const [pq, iq] = await Promise.all([
+    popState.queryFeatures({where: "1=1", outFields: [POID, "GEOID", "NAME", "B01001_001E", "ALAND"], returnGeometry: false}),
+    incState.queryFeatures({where: "1=1", outFields: [IOID, "GEOID", "B19049_001E"], returnGeometry: false})
+  ]);
+  const incBy = Object.fromEntries(iq.features.map(f => [f.attributes.GEOID, f.attributes]));
+  const STATES = pq.features.map(f => { const a = f.attributes, b = incBy[a.GEOID] || {};
+    return {oid: a[POID], ioid: b[IOID], geoid: a.GEOID, name: a.NAME, pop: a.B01001_001E, aland: a.ALAND, dens: density(a), inc: b.B19049_001E}; })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const stateBy = Object.fromEntries(STATES.map(r => [r.oid, r]));
+  const stateByName = Object.fromEntries(STATES.map(r => [r.name, r]));
+  const US50 = STATES.filter(r => r.geoid !== "72");      // 50 states + DC (Puerto Rico is outside U.S. totals)
+  const N = {pop: US50.reduce((t, r) => t + (r.pop || 0), 0)};
+  N.dens = N.pop / (US50.reduce((t, r) => t + (r.aland || 0), 0) / SQMI);
+  N.inc = US_MEDIAN_INC;
+  // ======================================================================
+  // ONE RULE FOR "IS THIS SITE IN THIS STATE?" — used by tool 1, tool 2 and the table,
+  // so their counts cannot disagree.
+  //  • Sites with an NPS boundary: the boundary must INTERSECT the state, and the overlap must be
+  //    real, not a sliver where two datasets' lines don't quite match (e.g. Carlsbad Caverns on
+  //    the New Mexico–Texas line). A state counts if it holds ≥ 0.5% of the property's area
+  //    (Yellowstone's Idaho strip is ~1%) OR at least half of any one part (each small
+  //    Frank Lloyd Wright building is its own part).
+  //  • Approximate points (Hopewell, Okefenokee) have no boundary yet, and one point can only
+  //    fall in one state, so they are counted by their listed states (UNESCO).
+  //  • Marine sites (Papahānaumokuākea) are almost all ocean, and the census state outlines cover
+  //    land only, so the overlap test can't see them; they are also counted by their listed state.
+  // State outlines for this test are simplified to ~100 m (0.001°) and cached, so the table
+  // and tool 2 test against exactly the same shape.
+  // ======================================================================
+  const SHAPE_TOL = 0.001, MIN_SHARE = 0.005, PART_SHARE = 0.5;
+  const bndQ = new FeatureLayer({url: WHS_URL});   // unfiltered copy: the map layer is filtered by the category buttons
+  const shapeCache = {};
+  const getShape = oid => shapeCache[oid] ??= popState.queryFeatures({objectIds: [oid], returnGeometry: true,
+      outSpatialReference: {wkid: 4326}, maxAllowableOffset: SHAPE_TOL}).then(q => q.features[0]?.geometry || null);
+  const signedArea = r => { let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; };
+  const polyArea = g => g?.rings ? Math.abs(g.rings.reduce((t, r) => t + signedArea(r), 0)) : 0;   // ratios only, so degrees² is fine
+  const overlap = (g, shape) => { try { return polyArea(intersectionOperator.execute(g, shape)); } catch (e) { return 0; } };
+  const byList = s => s.approx || s.marine;          // sites counted by their listed states
+  function siteInState(s, r, shape) {
+    if (byList(s)) return s.st.includes(r.name);
+    if (!s.geom || !shape) return false;
+    const total = polyArea(s.geom); if (!total) return false;
+    if (overlap(s.geom, shape) / total >= MIN_SHARE) return true;
+    return s.geom.rings.length > 1 && s.geom.rings.some(ring => {
+      const part = new Polygon({rings: [ring], spatialReference: s.geom.spatialReference}), pa = polyArea(part);
+      return pa > 0 && overlap(part, shape) / pa >= PART_SHARE;
+    });
+  }
+  // Tool 2's live spatial selection for one state
+  async function sitesInState(r) {
+    const shape = await getShape(r.oid);
+    if (!shape) return {shape: null, list: []};
+    const q = await bndQ.queryFeatures({geometry: shape, spatialRelationship: "intersects", outFields: ["OBJECTID"], returnGeometry: false});
+    const list = q.features.map(f => byOid[f.attributes.OBJECTID]).filter(s => s && !byList(s) && siteInState(s, r, shape))
+      .concat(SITES.filter(s => byList(s) && s.st.includes(r.name)));
+    return {shape, list: list.sort((a, b) => a.year - b.year)};
+  }
+  // Table counts for every state, built once at start-up with the same rule:
+  // each boundary asks the server which states it intersects, then the rule is applied to those states
+  async function buildSiteIndex() {
+    const cand = {};
+    await Promise.all(SITES.filter(s => s.geom).map(async s => {
+      const q = await popState.queryFeatures({geometry: s.geom, spatialRelationship: "intersects", outFields: [POID], returnGeometry: false});
+      cand[s.key] = q.features.map(f => f.attributes[POID]);
+    }));
+    const need = [...new Set(Object.values(cand).flat())].filter(oid => !shapeCache[oid]);
+    if (need.length) {
+      const gq = popState.queryFeatures({objectIds: need, outFields: [POID], returnGeometry: true, outSpatialReference: {wkid: 4326}, maxAllowableOffset: SHAPE_TOL});
+      need.forEach(oid => shapeCache[oid] = gq.then(q => q.features.find(f => f.attributes[POID] === oid)?.geometry || null));
+    }
+    STATES.forEach(r => r.siteList = []);
+    for (const s of SITES) {
+      if (byList(s)) { s.st.forEach(n => stateByName[n]?.siteList.push(s)); continue; }
+      for (const oid of cand[s.key] || []) { const r = stateBy[oid]; if (r && siteInState(s, r, await getShape(oid))) r.siteList.push(s); }
+    }
+    STATES.forEach(r => { r.siteList.sort((a, b) => a.year - b.year); r.sites = r.siteList.length; });
+    // Report: where do the geometric states differ from the UNESCO-listed states?
+    const diff = SITES.map(s => ({site: s.name, listed: s.st.join(", "), geometric: STATES.filter(r => r.siteList.includes(s)).map(r => r.name).join(", ")}))
+      .filter(d => d.listed.split(", ").sort().join() !== d.geometric.split(", ").filter(Boolean).sort().join());
+    console.log(diff.length ? "Sites whose geometric states differ from their UNESCO-listed states:" : "Every site's geometric states match its UNESCO-listed states.");
+    if (diff.length) console.table(diff);
+  }
+  const siteIndex = buildSiteIndex().catch(err => {       // fallback: listed states, so the app still works
+    console.error("Geometric site counts failed; using listed states instead", err);
+    STATES.forEach(r => { r.siteList = SITES.filter(s => s.st.includes(r.name)).sort((a, b) => a.year - b.year); r.sites = r.siteList.length; });
+  });
+  // Test from the browser console: checkSiteCounts() runs tool 2 for every state and compares it with the table
+  window.checkSiteCounts = async () => {
+    await siteIndex; const rows = [];
+    for (const r of STATES) { const {list} = await sitesInState(r);
+      rows.push({state: r.name, table: r.sites, tool2: list.length, match: r.sites === list.length ? "yes" : "NO"}); }
+    console.table(rows);
+    const bad = rows.filter(x => x.match === "NO"); console.log(bad.length ? `${bad.length} state(s) disagree.` : "All states agree.");
+    return bad;
+  };
+
+  $("stateSel").innerHTML = '<option value="">Choose a state</option>' +
+    STATES.map(r => `<option value="${r.oid}">${esc(r.name)}</option>`).join("");
+
+  const [lvPop, lvInc, lvBnd, lvPts] = await Promise.all([popState, incState, bnd, pts].map(l => view.whenLayerView(l)));
+
+  // ======================================================================
+  // TOOL 1 — choose a condition; matching states are highlighted
+  // ======================================================================
+  const RULES = {
+    pop10m:     {label: "population over 10 million",                 test: r => r.pop > 1e7},
+    pop1mUnder: {label: "population under 1 million",                 test: r => r.pop < 1e6},
+    incAbove:   {label: "median income above the U.S. median",        test: r => r.inc > US_MEDIAN_INC},
+    inc100k:    {label: "median income of $100,000 or more",          test: r => r.inc >= 100000},
+    incUnder65: {label: "median income under $65,000",                test: r => r.inc != null && r.inc < 65000},
+    dens200:    {label: "more than 200 people per square mile",       test: r => r.dens > 200},
+    hasSite:    {label: "at least one World Heritage site",           test: r => r.sites > 0}
+  };
+  // Small "what's selected" line beside the panel's Reset button
+  function selLine() {
+    const parts = [];
+    if ($("ruleSel").value) parts.push(`${$("ruleOut").querySelectorAll(".chip").length} states highlighted`);
+    if ($("stateSel").value) parts.push(`${stateBy[$("stateSel").value]?.name} analysed`);
+    $("selInfo").textContent = parts.length ? "Selected: " + parts.join(" · ") : "No selection.";
+  }
+  let ruleHl = [];
+  $("ruleSel").onchange = async e => {
+    ruleHl.forEach(h => h.remove()); ruleHl = [];
+    const rule = RULES[e.target.value];
+    if (!rule) { $("ruleOut").innerHTML = ""; selLine(); return; }
+    if (e.target.value === "hasSite") { $("ruleOut").innerHTML = '<span class="muted">Counting sites…</span>'; await siteIndex;
+      if ($("ruleSel").value !== "hasSite") return; }
+    const hit = STATES.filter(rule.test);
+    ruleHl = [lvPop.highlight(hit.map(r => r.oid)), lvInc.highlight(hit.map(r => r.ioid).filter(v => v != null))];
+    $("ruleOut").innerHTML = hit.length
+      ? `<b>${hit.length}</b> ${hit.length === 1 ? "state has" : "states have"} ${esc(rule.label)}, highlighted on the map. Click one to analyse it in tool 2:
+         <div class="chips">${hit.map(r => `<button class="chip" data-oid="${r.oid}">${esc(r.name)}</button>`).join("")}</div>`
+      : `No state has ${esc(rule.label)}.`;
+    selLine();
+    view.goTo(REG.l48).catch(() => {});
+  };
+  $("ruleOut").onclick = e => { const b = e.target.closest("[data-oid]"); if (b) analyseState(Number(b.dataset.oid)); };
+
+  // ======================================================================
+  // TOOL 2 — choose a state; intersect it with the World Heritage layers;
+  // chart the state against the highest state (of the 50) and the U.S.
+  // ======================================================================
+  let stateGfx = null, siteHl = [], runId = 0, cmpLayers = [];
+  const vsUS = (a, b) => { const d = (a - b) / b * 100; return `${Math.abs(d).toFixed(0)}% ${d >= 0 ? "above" : "below"}`; };
+
+  // Benchmarks: "highest" is among the 50 states only (DC is a city, Puerto Rico a territory)
+  const FIFTY = STATES.filter(r => r.geoid !== "11" && r.geoid !== "72");
+  const TOP = {pop: FIFTY.reduce((m, r) => r.pop > m.pop ? r : m), inc: FIFTY.filter(r => r.inc != null).reduce((m, r) => r.inc > m.inc ? r : m)};
+  const AVG_POP = FIFTY.reduce((t, r) => t + (r.pop || 0), 0) / FIFTY.length;   // average population per state
+  const ROLE = {sel: {name: "Selected state", color: "#e8590c"}, top: {name: "Highest state", color: "#1f4e79"}, us: {name: "United States", color: "#8a857c"}};
+
+  // One small client-side layer per chart: one row per bar, coloured by its role
+  async function compareChart(el, rows, title, fmtTitle) {
+    const layer = new FeatureLayer({
+      title: title, listMode: "hide", legendEnabled: false, popupEnabled: false, opacity: 0,
+      geometryType: "point", spatialReference: {wkid: 4326}, objectIdField: "oid", outFields: ["*"],
+      fields: [{name:"oid", type:"oid"}, {name:"label", alias:"Area", type:"string"}, {name:"role", alias:"Role", type:"string"},
+               {name:"value", alias: fmtTitle, type:"double"}],
+      source: rows.map((d, i) => new Graphic({geometry: {type:"point", x: 0, y: 0, spatialReference: {wkid: 4326}},
+        attributes: {oid: i + 1, label: d.label, role: ROLE[d.role].name, value: d.value}})),
+      // The chart takes its bar colours from this renderer (colorMatch)
+      renderer: {type:"unique-value", field:"role", uniqueValueInfos: Object.values(ROLE).map(r => ({value: r.name, label: r.name,
+        symbol: {type:"simple-marker", color: r.color, outline: {color: r.color, width: 0}}}))}
+    });
+    map.add(layer); cmpLayers.push(layer);
+    await layer.load();
+    const model = await createModel({layer, chartType: "barChart"});
+    model.xAxisField = "label";
+    model.numericFields = ["value"];
+    try { model.splitByField = "role"; } catch (e) { console.warn("splitByField not applied", e); }      // one colour per role
+    try { if ("stackedType" in model) model.stackedType = "stacked"; } catch (e) {}                  // keeps each bar full width
+    try { model.legendVisibility = false; } catch (e) {}
+    model.titleText = title;
+    model.rotated = true;
+    model.dataLabelsVisibility = true;
+    // Axis titles: none on the category axis (0), a plain title on the value axis (1) instead of "Sum of …"
+    try { model.setAxisTitleVisibility(false, 0); } catch (e) { console.warn("category axis title not hidden", e); }
+    try { model.setAxisTitleText(fmtTitle, 1); } catch (e) { console.warn("value axis title not set", e); }
+    // State names are in the chart title, and the colour key names each bar, so no category labels to truncate
+    try { model.setAxisLabelsVisibility(false, 0); } catch (e) { console.warn("category axis labels not hidden", e); }
+    el.model = model;
+    el.layer = layer;
+    await el.refresh();
+  }
+  function clearCharts() {
+    cmpLayers.forEach(l => { map.remove(l); l.destroy(); }); cmpLayers = [];
+    $("chartBox").hidden = true;
+  }
+
+  // Buttons for the buildings of a multi-building site (all of them, or only those in one state)
+  const partButtons = (s, stateName) => !s.parts ? "" : `<ul class="list" style="margin:0 0 4px 20px">${s.parts
+    .map((p, i) => ({p, i})).filter(({p}) => !stateName || p.st === stateName)
+    .map(({p, i}) => `<li><button data-k="${s.key}" data-p="${i}" style="padding:5px 4px"><span class="dot" style="background:${CAT[s.cat]};width:7px;height:7px"></span>
+      <span>${esc(p.name)}</span><span class="yr"></span><span class="st">${esc(p.city)}</span></button></li>`).join("")}</ul>`;
+
+  async function analyseState(oid, opts = {}) {
+    const r = stateBy[oid]; if (!r) return;
+    const my = ++runId;
+    $("stateSel").value = String(oid);
+    selLine();
+    $("stateOut").innerHTML = `<p class="muted">Finding World Heritage sites in ${esc(r.name)}…</p>`;
+    setStatus(`Analysing ${r.name}…`);
+
+    // 1–2) Spatial selection (shared with the table): the state polygon INTERSECTS the NPS boundaries,
+    //      overlaps under the rule above; approximate points by their listed states
+    const {shape, list: found} = await sitesInState(r);
+    if (!shape || my !== runId) return;
+    if (stateGfx) view.graphics.remove(stateGfx);
+    stateGfx = new Graphic({geometry: shape, symbol: {type:"simple-fill", color:[232,89,12,.06], outline:{color:"#e8590c", width:3}}});
+    view.graphics.add(stateGfx);
+    if (opts.zoom !== false) view.goTo(r.name === "Alaska" ? REG.ak : r.name === "Hawaii" ? REG.hi : r.name === "Puerto Rico" ? REG.pr : shape.extent.clone().expand(1.15)).catch(() => {});
+
+    siteHl.forEach(h => h.remove());
+    siteHl = [lvBnd.highlight(found.filter(s => s.oid).map(s => s.oid)), lvPts.highlight(found.flatMap(s => fidsFor(s, r.name)))];
+    siteIndex.then(() => { if (r.sites !== found.length) console.warn(`${r.name}: tool 2 found ${found.length} site(s), the table says ${r.sites}.`); });
+
+    // 3) Two comparison charts: selected state vs the highest state vs the U.S.
+    clearCharts();
+    // Short labels so they fit the panel; the colour key above the charts names each role
+    const popRows = [{label: r.name, role: "sel", value: r.pop}];
+    if (r !== TOP.pop) popRows.push({label: TOP.pop.name, role: "top", value: TOP.pop.pop});
+    popRows.push({label: "U.S. avg", role: "us", value: AVG_POP});
+    const incRows = r.inc != null ? [{label: r.name, role: "sel", value: r.inc}] : [];
+    if (r !== TOP.inc) incRows.push({label: TOP.inc.name, role: "top", value: TOP.inc.inc});
+    incRows.push({label: "U.S. median", role: "us", value: N.inc});
+    $("chartBox").hidden = false;
+    await Promise.all([
+      compareChart(popChartEl, popRows, `Population: ${r.name} vs. ${r === TOP.pop ? "U.S." : TOP.pop.name + " (highest) and U.S."} average`, "Population"),
+      compareChart(incChartEl, incRows, `Median household income: ${r.name} vs. ${r === TOP.inc ? "the U.S." : TOP.inc.name + " (highest) and the U.S."}`, "Median household income (USD)")
+    ]);
+    if (my !== runId) return;
+    const inUS = r.geoid !== "72", rankable = FIFTY.includes(r);
+    const popRank = rankable ? [...FIFTY].sort((a, b) => b.pop - a.pop).indexOf(r) + 1 : null;
+    const incRank = rankable && r.inc != null ? [...FIFTY].filter(x => x.inc != null).sort((a, b) => b.inc - a.inc).indexOf(r) + 1 : null;
+    $("chartNote").innerHTML =
+      `<b>Population:</b> ${num(r.pop)}${r === TOP.pop ? " (the highest of the 50 states)" : `, ${vsUS(r.pop, AVG_POP)} the U.S. average per state (${num(AVG_POP)})`}${popRank ? `; rank ${popRank} of 50` : ""}.<br>
+       <b>Income:</b> ${usd(r.inc)}${r === TOP.inc ? " (the highest of the 50 states)" : r.inc != null ? `, ${vsUS(r.inc, N.inc)} the U.S. median (${usd(N.inc)})` : ""}${incRank ? `; rank ${incRank} of 50` : ""}.<br>
+       ${rankable ? "" : `${esc(r.name)} is not one of the 50 states, so it isn't ranked or counted as "highest". `}U.S. average population is the 50-state total divided by 50; U.S. income is the Census Bureau's national median. ACS 2020–2024.`;
+
+    // 4) Results text
+    $("stateOut").innerHTML = `
+      <p style="margin:8px 0 4px"><b>${esc(r.name)}</b>: ${found.length ? `<b>${found.length}</b> World Heritage ${found.length === 1 ? "site" : "sites"} intersect the state (highlighted on the map).` : "no World Heritage sites intersect this state."}</p>
+      ${found.length ? `<ul class="list">${found.map(s => `<li><button data-k="${s.key}"><span class="dot" style="background:${CAT[s.cat]}"></span>
+        <span>${esc(s.name)}</span><span class="yr">${s.year}</span><span class="st">${s.cat}${s.approx ? ' · <span class="flag">Approx.</span> no boundary yet, counted by its listed states' : s.marine ? " · marine area, counted by its listed state" : ""}</span></button>${partButtons(s, r.name)}</li>`).join("")}</ul>` : ""}
+      <p class="note" style="margin:8px 0 0">Density: ${num(r.dens)} people per sq mi (U.S. ${num(N.dens)})${inUS ? "" : " · outside U.S. totals"}</p>`;
+    setStatus(`${r.name}: ${found.length} World Heritage site(s) selected by intersect; compared with ${TOP.pop.name} (highest population), ${TOP.inc.name} (highest income) and the U.S.`);
+  }
+  $("stateSel").onchange = e => { if (e.target.value) analyseState(Number(e.target.value)).catch(err => { console.error(err); setStatus("The state analysis failed: " + err.message, true); }); };
+  // Clicking a site (or one of its buildings) in tool 2 or tool 3 zooms to it
+  const onSiteClick = e => { const b = e.target.closest("button[data-k]"); if (!b) return;
+    const s = byKey[b.dataset.k]; goToSite(s, false, b.dataset.p != null ? s.parts[Number(b.dataset.p)] : null); };
+  $("stateOut").onclick = onSiteClick;
+  $("siteOut").onclick = onSiteClick;
+
+  // ======================================================================
+  // TOOL 3 — site register: a dropdown grouped by category, plus category filter buttons
+  // ======================================================================
+  const filt = {cats: new Set(Object.keys(CAT))};
+  $("chips").innerHTML = Object.keys(CAT).map(c => `<button class="chip" data-c="${c}" aria-pressed="true" style="color:${CAT[c]}">
+    <span class="dot" style="background:${CAT[c]}"></span><span style="color:var(--ink)">${c}</span></button>`).join("");
+  $("chips").onclick = e => { const b = e.target.closest(".chip"); if (!b) return;
+    const c = b.dataset.c; filt.cats.has(c) ? filt.cats.delete(c) : filt.cats.add(c); b.setAttribute("aria-pressed", filt.cats.has(c)); renderList();
+    const on = Object.keys(CAT).filter(k => filt.cats.has(k));
+    setStatus(`Showing ${SITES.filter(s => filt.cats.has(s.cat)).length} of ${SITES.length} sites: ${on.length ? on.join(", ") : "no categories"}.`); };
+
+  function renderList() {
+    const v = SITES.filter(s => filt.cats.has(s.cat));
+    const keep = $("siteSel").value;
+    // One <optgroup> per category, sites A–Z with their year
+    $("siteSel").innerHTML = `<option value="">${v.length ? `Choose a site (${v.length} shown)` : "No categories selected"}</option>` +
+      Object.keys(CAT).filter(c => filt.cats.has(c)).map(c => {
+        const g = v.filter(s => s.cat === c).sort((a, b) => a.name.localeCompare(b.name));
+        return g.length ? `<optgroup label="${c} (${g.length})">${g.map(s =>
+          `<option value="${s.key}">${esc(s.name)} (${s.year})${s.approx ? " · approx." : ""}</option>`).join("")}</optgroup>` : "";
+      }).join("");
+    $("siteSel").value = v.some(s => s.key === keep) ? keep : "";
+    if (!$("siteSel").value) $("siteOut").innerHTML = "";
+    // The same filter applies to the map
+    const oids = v.filter(s => s.oid).map(s => s.oid), fids = v.flatMap(s => fidsFor(s));
+    bnd.definitionExpression = oids.length ? `OBJECTID IN (${oids.join(",")})` : "1=0";
+    pts.definitionExpression = fids.length ? `fid IN (${fids.join(",")})` : "1=0";
+  }
+  $("siteSel").onchange = e => {
+    const s = byKey[e.target.value];
+    if (!s) { $("siteOut").innerHTML = ""; return; }
+    $("siteOut").innerHTML = `<p style="margin:4px 0 0"><span class="dot" style="background:${CAT[s.cat]}"></span>
+      <b>${s.cat}</b>, inscribed ${s.year} · ${esc(s.states)}${s.danger ? ' · <span class="flag">In Danger</span>' : ""}${s.approx ? ' · <span class="flag">Approx. location</span>' : ""}</p>
+      ${s.parts ? `<p class="note" style="margin:6px 0 2px">${s.parts.length} buildings, each shown as its own dot. Click one to zoom to it:</p>${partButtons(s)}` : ""}`;
+    goToSite(s, !s.parts);          // a site spread over 6 states has no single state to analyse
+  };
+
+  // Zoom to a site, open its pop-up, and (optionally) run tool 2 for the state it sits in
+  async function goToSite(s, runState, part) {
+    if (!s) return;
+    if (part) {                                    // one building of a multi-building site
+      const bp = lonLat(part.lon, part.lat);
+      view.closePopup();
+      await view.goTo({target: bp, zoom: 16}).catch(() => {});
+      view.openPopup({title: esc(part.name), content: siteHtml(s, part), location: bp});
+      setStatus(`${part.name}, ${part.city}: building ${s.parts.indexOf(part) + 1} of ${s.parts.length}.`);
+      if (innerWidth <= 900) $("mapPanel").scrollIntoView({behavior: "smooth"});
+      return;
+    }
+    if (s.parts) {                                 // the whole multi-building site: show all its dots
+      view.closePopup();
+      const xs = s.parts.map(p => p.lon), ys = s.parts.map(p => p.lat);
+      await view.goTo(new Extent({xmin: Math.min(...xs), ymin: Math.min(...ys), xmax: Math.max(...xs), ymax: Math.max(...ys),
+        spatialReference: {wkid: 4326}}).expand(1.25)).catch(() => {});
+      siteHl.forEach(h => h.remove()); siteHl = [lvPts.highlight(fidsFor(s))];
+      setStatus(`${s.name}: ${s.parts.length} buildings in ${new Set(s.parts.map(p => p.st)).size} states, all highlighted. Click a building to zoom to it.`);
+      if (innerWidth <= 900) $("mapPanel").scrollIntoView({behavior: "smooth"});
+      return;
+    }
+    if (s.lon == null) return;
+    const pt = lonLat(s.lon, s.lat);
+    await view.goTo(s.geom && !s.approx ? s.geom.extent.clone().expand(1.3) : {target: pt, zoom: 11}).catch(() => {});
+    view.openPopup({title: esc(s.name), content: siteHtml(s), location: pt});
+    setStatus(`${s.name}: ${s.cat}, inscribed ${s.year}. Zoomed to the site${runState ? "; Tool 2 is analysing its state." : "."}`);
+    if (runState) {
+      const hit = await popState.queryFeatures({geometry: pt, spatialRelationship: "intersects", outFields: [POID], returnGeometry: false}).catch(() => null);
+      const oid = hit?.features[0]?.attributes[POID] ?? stateByName[s.st[0]]?.oid;
+      if (oid != null) analyseState(oid, {zoom: false}).catch(console.error);
+    }
+    if (innerWidth <= 900) $("mapPanel").scrollIntoView({behavior: "smooth"});
+  }
+
+  // ======================================================================
+  // STATE TABLE (bottom) — ObjectID, State, Capital, Population, Median income, UNESCO sites
+  // A plain HTML table: click a header to sort; click a site number to highlight
+  // that state's World Heritage sites and zoom to the state.
+  // ======================================================================
+  // Site counts come from the shared geometric rule (buildSiteIndex above), the same one tool 2 uses
+  STATES.forEach(r => { r.capital = CAPITALS[r.name] || "–"; });
+  let shapeBy = {};
+  popState.queryFeatures({where: "1=1", outFields: [POID], returnGeometry: true, outSpatialReference: {wkid: 4326}, maxAllowableOffset: 0.02})
+    .then(gq => { shapeBy = Object.fromEntries(gq.features.map(f => [f.attributes[POID], f.geometry])); })
+    .catch(e => console.error("State shapes for the table did not load", e));
+
+  const tsort = {key: "name", dir: 1};
+  let tableSel = null;
+  function renderTable() {
+    const rows = [...STATES].sort((a, b) => {
+      const x = a[tsort.key], y = b[tsort.key];
+      if (x == null) return 1; if (y == null) return -1;
+      return (typeof x === "string" ? x.localeCompare(y) : x - y) * tsort.dir;
+    });
+    document.querySelector("#stTable tbody").innerHTML = rows.map(r => `<tr data-oid="${r.oid}"${r.oid === tableSel ? ' class="on"' : ""}>
+      <td class="num"><button class="oid" data-oid="${r.oid}" title="Zoom to ${esc(r.name)} and show its figures">${r.oid}</button></td><td>${esc(r.name)}</td><td>${esc(r.capital)}</td>
+      <td class="num">${num(r.pop)}</td><td class="num">${usd(r.inc)}</td>
+      <td class="num">${r.sites == null ? '<span class="muted">…</span>' : r.sites ? `<button class="count" data-oid="${r.oid}" title="Highlight ${esc(r.name)}'s World Heritage sites and zoom to it">${r.sites}</button>` : "0"}</td></tr>`).join("");
+    document.querySelectorAll("#stTable th button").forEach(b => {
+      if (b.dataset.sort === tsort.key) b.setAttribute("aria-sort", tsort.dir > 0 ? "ascending" : "descending");
+      else b.removeAttribute("aria-sort");
+    });
+  }
+  document.querySelector("#stTable thead").onclick = e => {
+    const b = e.target.closest("button[data-sort]"); if (!b) return;
+    const k = b.dataset.sort;
+    tsort.dir = tsort.key === k ? -tsort.dir : (["pop","inc","sites"].includes(k) ? -1 : 1);   // numbers start largest-first
+    tsort.key = k; renderTable();
+  };
+  document.querySelector("#stTable tbody").onclick = e => {
+    const c = e.target.closest("button.count"), o = e.target.closest("button.oid");
+    if (c) showStateSites(Number(c.dataset.oid)); else if (o) showStateInfo(Number(o.dataset.oid));
+  };
+
+  // Shared by both clickable columns: outline the state, zoom to it, highlight its table row
+  async function focusState(oid) {
+    const r = stateBy[oid]; if (!r) return null;
+    runId++;                                                 // cancel any tool 2 analysis still running
+    tableSel = oid;
+    document.querySelectorAll("#stTable tr.on").forEach(t => t.classList.remove("on"));
+    document.querySelector(`#stTable tr[data-oid="${oid}"]`)?.classList.add("on");
+    let shape = shapeBy[oid];                                // fetch this one shape if the batch hasn't arrived yet
+    if (!shape) shape = (await popState.queryFeatures({objectIds: [oid], returnGeometry: true, outSpatialReference: {wkid: 4326}, maxAllowableOffset: 0.02}).catch(() => null))?.features[0]?.geometry;
+    if (stateGfx) { view.graphics.remove(stateGfx); stateGfx = null; }
+    if (shape) {
+      stateGfx = new Graphic({geometry: shape, symbol: {type:"simple-fill", color:[232,89,12,.06], outline:{color:"#e8590c", width:3}}});
+      view.graphics.add(stateGfx);
+    }
+    await view.goTo(r.name === "Alaska" ? REG.ak : r.name === "Hawaii" ? REG.hi : r.name === "Puerto Rico" ? REG.pr
+      : shape ? shape.extent.clone().expand(1.2) : REG.l48).catch(() => {});
+    return {r, shape};
+  }
+
+  // ObjectID click: zoom to the state, outline it and open a pop-up with its figures (as in the Top 20 Cities table)
+  async function showStateInfo(oid) {
+    const got = await focusState(oid); if (!got) return;
+    await siteIndex;
+    const {r, shape} = got, list = r.siteList, inUS = r.geoid !== "72";
+    siteHl.forEach(h => h.remove()); siteHl = [];
+    const where = view.center;   // the map is centred on the state after the zoom
+    view.openPopup({title: esc(r.name), location: shape?.extent?.center || where, content:
+      `<p style="margin:0 0 4px">Capital: <b>${esc(r.capital)}</b></p>
+       <p style="margin:0 0 4px">Population: <b>${num(r.pop)}</b>${inUS ? ` (${(r.pop / N.pop * 100).toFixed(1)}% of the U.S.${FIFTY.includes(r) ? `, rank ${[...FIFTY].sort((a, b) => b.pop - a.pop).indexOf(r) + 1} of 50` : "; not ranked: not one of the 50 states"})` : " (not ranked: not one of the 50 states)"}</p>
+       <p style="margin:0 0 4px">Density: <b>${num(r.dens)}</b> people per sq mi (U.S. ${num(N.dens)})</p>
+       <p style="margin:0 0 4px">Median household income: <b>${usd(r.inc)}</b> (U.S. ${usd(N.inc)})</p>
+       <p style="margin:0">World Heritage sites: <b>${list.length}</b>${list.length ? ": " + list.map(s => esc(s.name)).join("; ") : ""}</p>`});
+    $("selInfo").textContent = `Selected: ${r.name} (from the table)`;
+    setStatus(`${r.name}: ObjectID ${oid}. Zoomed to the state and opened its figures.`);
+  }
+
+  // Site-count click: also highlight the state's World Heritage sites
+  async function showStateSites(oid) {
+    const r = stateBy[oid]; if (!r) return;
+    await siteIndex;
+    const list = r.siteList;
+    siteHl.forEach(h => h.remove());
+    siteHl = [lvBnd.highlight(list.filter(s => s.oid).map(s => s.oid)), lvPts.highlight(list.flatMap(s => fidsFor(s, r.name)))];
+    view.closePopup();
+    await focusState(oid);
+    $("selInfo").textContent = `Selected: ${r.name}'s ${list.length} World Heritage ${list.length === 1 ? "site" : "sites"} (from the table)`;
+    setStatus(`${r.name}: ${list.length} World Heritage ${list.length === 1 ? "site" : "sites"} highlighted: ${list.map(s => s.name).join("; ")}.`);
+  }
+  renderTable();
+  siteIndex.then(renderTable);          // fill in the site counts once they are computed
+
+  // ======================================================================
+  // RESET — clear every selection (tools 1–3, highlights, chart, pop-up) and go back to the Lower 48
+  // ======================================================================
+  function resetAll() {
+    runId++;                                   // cancel any state analysis still running
+    ruleHl.forEach(h => h.remove()); ruleHl = [];
+    siteHl.forEach(h => h.remove()); siteHl = [];
+    if (stateGfx) { view.graphics.remove(stateGfx); stateGfx = null; }
+    clearCharts();
+    $("ruleSel").value = ""; $("ruleOut").innerHTML = "";
+    $("stateSel").value = "";
+    $("stateOut").innerHTML = '<p class="muted" style="margin:6px 0 0">Choose a state to see its World Heritage sites and how its population and income compare with the top state and the U.S.</p>';
+    $("chartBox").hidden = true;
+    $("siteSel").value = ""; $("siteOut").innerHTML = "";
+    filt.cats = new Set(Object.keys(CAT));
+    document.querySelectorAll("#chips .chip").forEach(b => b.setAttribute("aria-pressed", "true"));
+    renderList();
+    tableSel = null; document.querySelectorAll("#stTable tr.on").forEach(t => t.classList.remove("on"));
+    view.closePopup();
+    view.goTo(REG.l48).catch(() => {});
+    $("selInfo").textContent = "No selection.";
+    setStatus("Selection cleared. Use the tools on the right, or click any site or state on the map.");
+  }
+  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = resetAll);
+
+  renderList();
+  setStatus("Ready. Use the tools on the right, or click any site or state on the map. Press Reset to clear selections.");
+} catch (error) {
+  console.error(error);
+  setStatus("Could not load the application: " + error.message + ". Check your internet connection and the browser console (F12).", true);
+  document.querySelector("#stTable tbody").innerHTML = `<tr><td colspan="6" style="padding:10px;color:#ab1616">The state table could not load: ${esc(error.message)}</td></tr>`;
+}
+</script>
+</body>
+</html>

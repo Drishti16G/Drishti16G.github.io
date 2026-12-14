@@ -1,5 +1,19 @@
 [
   {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Drishti Gandhi",
+    "section": "",
+    "text": "GIS student; interested in remote sensing, spatial data, spatial statistics, and human geography.\n📍 Baltimore, Maryland"
+  },
+  {
+    "objectID": "index.html#portfolio",
+    "href": "index.html#portfolio",
+    "title": "Drishti Gandhi",
+    "section": "PORTFOLIO",
+    "text": "PORTFOLIO\n\n\nHeritage Lens: UNESCO World Heritage Sites in the U.S.\nUMBC WEB GIS ARCGIS MAPS SDK JAVASCRIPT\nAn interactive web map of the 26 UNESCO World Heritage properties in the United States, joined with state-level ACS population and median household income. Users can highlight states by their figures, find the sites inside any state, compare it with the top state and the nation in bar charts, and filter sites by category. Built with the ArcGIS Maps SDK for JavaScript (5.1) for GES 675 (Web GIS).\n\n\n\n\nRajasthan Heritage Explorer\nUMBC WEB GIS JAVASCRIPT\nAn interactive web map of Rajasthan’s districts and UNESCO World Heritage Sites, combining district population data with a heritage-site filter. Built for GES 675 (Web GIS).\n\n\n\n\n\n\n\nSpatial Databases and Reproducible Mapping in R\nUMBC SPATIAL DATABASES R\nThis project uses R, Quarto, and spatial data workflows to map and analyze Baltimore 311 service requests in relation to community-level patterns.\n\n\n\n\n\n\n\nRemote Sensing Project\nUMBC REMOTE SENSING ENVI\nThis project uses satellite imagery and remote sensing methods to analyze land cover, vegetation, snow, wildfire, and surface temperature patterns.\n\n\n\n\n\n\n\nNYC Asian Population: LQ vs. FLQ\nUMBC SPATIAL STATISTICS ARCGIS PRO\nThis project compares traditional and spatially weighted Location Quotients to examine how neighboring Census tracts influence patterns of Asian population concentration across New York City.\n\n\n\n\n\n\n\nOn this page\nPortfolio\n\n\nCategories\nhuman geography\npersonal\nremote sensing\numbc"
+  },
+  {
     "objectID": "ges_668/index.html",
     "href": "ges_668/index.html",
     "title": "GES668: Mapping Baltimore 311 Service Requests and Median Household Income",
@@ -77,83 +91,6 @@
     "text": "10 References\n\nAn introduction to tidycensus\n311 Customer Service Requests 2022\nArcgislayers Package\nMedian Household Income\nAre High-Immigrant Neighborhoods Disadvantaged in Seeking Local Government Services? Evidence from Baltimore City, Maryland\nStructure of 311 service requests as a signature of urban location\nEquity in 311 Reporting: Understanding Socio-Spatial Differentials in the Propensity to Complain\nUnequal Responsiveness in City Service Delivery: Evidence from 42 Million 311 Calls\nUS Census Bureau Website"
   },
   {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Drishti Gandhi",
-    "section": "",
-    "text": "GIS student; interested in remote sensing, spatial data, spatial statistics, and human geography.\n📍 Baltimore, Maryland"
-  },
-  {
-    "objectID": "index.html#portfolio",
-    "href": "index.html#portfolio",
-    "title": "Drishti Gandhi",
-    "section": "PORTFOLIO",
-    "text": "PORTFOLIO\n\n\nRajasthan Heritage Explorer\nUMBC WEB GIS JAVASCRIPT\nAn interactive web map of Rajasthan’s districts and UNESCO World Heritage Sites, combining district population data with a heritage-site filter. Built for GES 675 (Web GIS).\n\n\n\n\n\n\n\nSpatial Databases and Reproducible Mapping in R\nUMBC SPATIAL DATABASES R\nThis project uses R, Quarto, and spatial data workflows to map and analyze Baltimore 311 service requests in relation to community-level patterns.\n\n\n\n\n\n\n\nRemote Sensing Project\nUMBC REMOTE SENSING ENVI\nThis project uses satellite imagery and remote sensing methods to analyze land cover, vegetation, snow, wildfire, and surface temperature patterns.\n\n\n\n\n\n\n\nNYC Asian Population: LQ vs. FLQ\nUMBC SPATIAL STATISTICS ARCGIS PRO\nThis project compares traditional and spatially weighted Location Quotients to examine how neighboring Census tracts influence patterns of Asian population concentration across New York City.\n\n\n\n\n\n\n\nOn this page\nPortfolio\n\n\nCategories\nhuman geography\npersonal\nremote sensing\numbc"
-  },
-  {
-    "objectID": "nyc-lq-flq.html",
-    "href": "nyc-lq-flq.html",
-    "title": "Spatial Analysis of Asian Population Concentration in NYC",
-    "section": "",
-    "text": "This project examines the geographic concentration of New York City’s Asian population across Census tracts by comparing the traditional Location Quotient (LQ) with the spatially weighted Focal Location Quotient (FLQ). While the LQ measures concentration within individual Census tracts, the FLQ incorporates the influence of nearby tracts using inverse-distance weighting. Comparing the two measures shows how including surrounding geographic context changes the interpretation of population concentration."
-  },
-  {
-    "objectID": "nyc-lq-flq.html#project-overview",
-    "href": "nyc-lq-flq.html#project-overview",
-    "title": "Spatial Analysis of Asian Population Concentration in NYC",
-    "section": "",
-    "text": "This project examines the geographic concentration of New York City’s Asian population across Census tracts by comparing the traditional Location Quotient (LQ) with the spatially weighted Focal Location Quotient (FLQ). While the LQ measures concentration within individual Census tracts, the FLQ incorporates the influence of nearby tracts using inverse-distance weighting. Comparing the two measures shows how including surrounding geographic context changes the interpretation of population concentration."
-  },
-  {
-    "objectID": "nyc-lq-flq.html#research-question",
-    "href": "nyc-lq-flq.html#research-question",
-    "title": "Spatial Analysis of Asian Population Concentration in NYC",
-    "section": "Research Question",
-    "text": "Research Question\nHow does the geographic pattern of Asian population concentration change when neighboring Census tracts are incorporated into the Location Quotient calculation?"
-  },
-  {
-    "objectID": "nyc-lq-flq.html#data-and-methods",
-    "href": "nyc-lq-flq.html#data-and-methods",
-    "title": "Spatial Analysis of Asian Population Concentration in NYC",
-    "section": "Data and Methods",
-    "text": "Data and Methods\nThe analysis used American Community Survey data for New York City Census tracts, including total population and Asian population counts. The traditional Location Quotient was calculated for each tract by comparing its share of the Asian population with the Asian population share of New York City overall.\nTo incorporate surrounding geographic context, tract centroids were created and the 16 nearest neighboring tracts were identified for each focal tract. Inverse-distance weights were applied so that nearby tracts had greater influence than more distant tracts. The weighted population values were then used to calculate the Focal Location Quotient.\n\nLocation Quotient\nA Location Quotient greater than 1 indicates that the Asian population is over-represented in a Census tract compared with the citywide proportion. A value below 1 indicates under-representation.\n\n\nFocal Location Quotient\nThe Focal Location Quotient incorporates the surrounding population pattern rather than evaluating each tract independently. It helps determine whether an individual tract is part of a broader geographic area of concentration."
-  },
-  {
-    "objectID": "nyc-lq-flq.html#comparing-the-lq-and-flq-maps",
-    "href": "nyc-lq-flq.html#comparing-the-lq-and-flq-maps",
-    "title": "Spatial Analysis of Asian Population Concentration in NYC",
-    "section": "Comparing the LQ and FLQ Maps",
-    "text": "Comparing the LQ and FLQ Maps\n\nTraditional Location Quotient\n\n\n\n\n\nThe LQ map shows an uneven pattern of Asian population concentration across New York City. The strongest concentration appears in Queens, where many Census tracts have values above 1 and several fall within the highest LQ classes. Additional concentrations appear in western and southwestern Brooklyn, while much of the Bronx and Staten Island has lower values.\n\n\nFocal Location Quotient\n\n\n\n\n\nThe FLQ map preserves the same broad geographic pattern but produces a smoother and more spatially continuous result. Queens remains the strongest concentration area, while the pattern in Brooklyn also becomes more generalized. This indicates that many high-concentration tracts are reinforced by similar values in nearby Census tracts rather than occurring as isolated locations.\n\n\nMain Comparison\nThe LQ identifies over- or under-representation within individual Census tracts, while the FLQ evaluates whether those tracts are part of a broader surrounding concentration. The results show that Asian population concentration in Queens is not limited to isolated high-value tracts but forms a larger spatially connected pattern."
-  },
-  {
-    "objectID": "nyc-lq-flq.html#comparing-the-statistical-distributions",
-    "href": "nyc-lq-flq.html#comparing-the-statistical-distributions",
-    "title": "Spatial Analysis of Asian Population Concentration in NYC",
-    "section": "Comparing the Statistical Distributions",
-    "text": "Comparing the Statistical Distributions\n\nLocation Quotient Distribution\n\n\n\n\n\nThe LQ distribution is strongly right-skewed. Most Census tracts have relatively low LQ values, while a smaller number of tracts have very high levels of Asian population concentration.\n\nMean: 1.03888\n\nMedian: 0.54887\n\nStandard deviation: 1.20147\n\nThe mean is substantially higher than the median because a limited number of very high-LQ tracts pull the average upward.\n\n\nFocal Location Quotient Distribution\n\n\n\n\n\nThe FLQ distribution remains right-skewed, but it is less dispersed than the LQ distribution.\n\nMean: 1.04899\n\nMedian: 0.67848\n\nStandard deviation: 1.01407\n\nCompared with the traditional LQ, the FLQ has a higher median and a lower standard deviation. This indicates that incorporating nearby tracts raised some lower values while reducing some extreme tract-level differences.\n\n\nDistribution Comparison\n\n\n\nStatistic\nLQ\nFLQ\n\n\n\n\nMean\n1.03888\n1.04899\n\n\nMedian\n0.54887\n0.67848\n\n\nStandard deviation\n1.20147\n1.01407\n\n\n\nThe two measures have similar means, but the FLQ has a higher median and lower standard deviation. This supports the map-based interpretation that spatial weighting produces a smoother and more geographically contextual pattern without completely changing the overall distribution."
-  },
-  {
-    "objectID": "nyc-lq-flq.html#key-takeaway",
-    "href": "nyc-lq-flq.html#key-takeaway",
-    "title": "Spatial Analysis of Asian Population Concentration in NYC",
-    "section": "Key Takeaway",
-    "text": "Key Takeaway\nThe traditional Location Quotient identifies population concentration within individual Census tracts, while the Focal Location Quotient incorporates the influence of nearby tracts. Both measures identify Queens as the strongest area of Asian population concentration, with additional concentrations in parts of Brooklyn and Manhattan.\nThe FLQ produces a smoother and more spatially continuous pattern than the traditional LQ. Its higher median and lower standard deviation indicate that incorporating neighboring tracts reduces some extreme tract-level differences while preserving the broader geographic pattern. The results show that many high-concentration tracts are part of larger, spatially connected areas rather than isolated locations."
-  },
-  {
-    "objectID": "nyc-lq-flq.html#limitations",
-    "href": "nyc-lq-flq.html#limitations",
-    "title": "Spatial Analysis of Asian Population Concentration in NYC",
-    "section": "Limitations",
-    "text": "Limitations\nThe FLQ results depend on methodological choices, including the number of neighbors and the spatial weighting method. Using 16 nearest neighbors and inverse-distance weighting produces a locally smoothed pattern, but a different neighborhood definition could produce different results. Spatial smoothing may also reduce meaningful differences between individual Census tracts. Therefore, the LQ and FLQ are most useful when interpreted together rather than treating one measure as a replacement for the other."
-  },
-  {
-    "objectID": "nyc-lq-flq.html#tools-and-skills",
-    "href": "nyc-lq-flq.html#tools-and-skills",
-    "title": "Spatial Analysis of Asian Population Concentration in NYC",
-    "section": "Tools and Skills",
-    "text": "Tools and Skills\nTools: ArcGIS Pro, American Community Survey data\nSpatial methods: Location Quotient, Focal Location Quotient, 16-nearest-neighbor analysis, inverse-distance weighting, distance decay\nAnalytical skills: Spatial data preparation, demographic analysis, choropleth mapping, descriptive statistics, histogram interpretation, and comparative spatial analysis"
-  },
-  {
     "objectID": "about.html",
     "href": "about.html",
     "title": "Drishti Gandhi",
@@ -229,5 +166,68 @@
     "title": "Remote Sensing Project",
     "section": "Why Emissivity Band? ",
     "text": "Why Emissivity Band? \nEmissivity is a fundamental concept in thermal remote sensing that describes how efficiently a surface emits thermal infrared radiation relative to a perfect blackbody. Emissivity values range between 0 and 1, with values closer to 1 representing highly efficient emitters of thermal energy. Unlike optical remote sensing, which relies on reflected solar radiation, thermal remote sensing measures emitted radiation from surface materials.\nAccording to Planck’s Law, all objects above absolute zero emit thermal radiation, and emissivity influences the efficiency with which this energy is emitted from natural surfaces. Different materials exhibit distinct emissivity characteristics depending on their surface composition, moisture content, and physical properties.\nWater generally exhibits very high emissivity values in the thermal infrared region, often close to 0.99, compared to surrounding land surfaces such as soil, rocks, and built-up areas. Because water absorbs most incoming radiation and reflects relatively little, it appears thermally very different in emissivity imagery. This property makes emissivity very useful for separating water from non-water surfaces in remote sensing analysis.\nIn this study, the Landsat Level-2 emissivity (EMIS) band was used to identify and classify water surfaces in Lake Poyang. The emissivity band provided strong contrast between water and surrounding land cover, which improved the consistency of water extraction across multiple years. This approach was especially useful in the Lake Poyang wetland environment, where shallow water zones, flooded vegetation, and wet agricultural areas may create spectral confusion in visible-band imagery.\nThe emissivity-based approach demonstrated that thermal remote sensing can be an effective method for monitoring long-term hydrological change and surface water dynamics in large freshwater lake systems.\n\n\n\n\n\nThe figure shows a comparison between optical and thermal remote sensing. It shows reflected solar radiation and emitted thermal infrared energy from Earth’s surface."
+  },
+  {
+    "objectID": "nyc-lq-flq.html",
+    "href": "nyc-lq-flq.html",
+    "title": "Spatial Analysis of Asian Population Concentration in NYC",
+    "section": "",
+    "text": "This project examines the geographic concentration of New York City’s Asian population across Census tracts by comparing the traditional Location Quotient (LQ) with the spatially weighted Focal Location Quotient (FLQ). While the LQ measures concentration within individual Census tracts, the FLQ incorporates the influence of nearby tracts using inverse-distance weighting. Comparing the two measures shows how including surrounding geographic context changes the interpretation of population concentration."
+  },
+  {
+    "objectID": "nyc-lq-flq.html#project-overview",
+    "href": "nyc-lq-flq.html#project-overview",
+    "title": "Spatial Analysis of Asian Population Concentration in NYC",
+    "section": "",
+    "text": "This project examines the geographic concentration of New York City’s Asian population across Census tracts by comparing the traditional Location Quotient (LQ) with the spatially weighted Focal Location Quotient (FLQ). While the LQ measures concentration within individual Census tracts, the FLQ incorporates the influence of nearby tracts using inverse-distance weighting. Comparing the two measures shows how including surrounding geographic context changes the interpretation of population concentration."
+  },
+  {
+    "objectID": "nyc-lq-flq.html#research-question",
+    "href": "nyc-lq-flq.html#research-question",
+    "title": "Spatial Analysis of Asian Population Concentration in NYC",
+    "section": "Research Question",
+    "text": "Research Question\nHow does the geographic pattern of Asian population concentration change when neighboring Census tracts are incorporated into the Location Quotient calculation?"
+  },
+  {
+    "objectID": "nyc-lq-flq.html#data-and-methods",
+    "href": "nyc-lq-flq.html#data-and-methods",
+    "title": "Spatial Analysis of Asian Population Concentration in NYC",
+    "section": "Data and Methods",
+    "text": "Data and Methods\nThe analysis used American Community Survey data for New York City Census tracts, including total population and Asian population counts. The traditional Location Quotient was calculated for each tract by comparing its share of the Asian population with the Asian population share of New York City overall.\nTo incorporate surrounding geographic context, tract centroids were created and the 16 nearest neighboring tracts were identified for each focal tract. Inverse-distance weights were applied so that nearby tracts had greater influence than more distant tracts. The weighted population values were then used to calculate the Focal Location Quotient.\n\nLocation Quotient\nA Location Quotient greater than 1 indicates that the Asian population is over-represented in a Census tract compared with the citywide proportion. A value below 1 indicates under-representation.\n\n\nFocal Location Quotient\nThe Focal Location Quotient incorporates the surrounding population pattern rather than evaluating each tract independently. It helps determine whether an individual tract is part of a broader geographic area of concentration."
+  },
+  {
+    "objectID": "nyc-lq-flq.html#comparing-the-lq-and-flq-maps",
+    "href": "nyc-lq-flq.html#comparing-the-lq-and-flq-maps",
+    "title": "Spatial Analysis of Asian Population Concentration in NYC",
+    "section": "Comparing the LQ and FLQ Maps",
+    "text": "Comparing the LQ and FLQ Maps\n\nTraditional Location Quotient\n\n\n\n\n\nThe LQ map shows an uneven pattern of Asian population concentration across New York City. The strongest concentration appears in Queens, where many Census tracts have values above 1 and several fall within the highest LQ classes. Additional concentrations appear in western and southwestern Brooklyn, while much of the Bronx and Staten Island has lower values.\n\n\nFocal Location Quotient\n\n\n\n\n\nThe FLQ map preserves the same broad geographic pattern but produces a smoother and more spatially continuous result. Queens remains the strongest concentration area, while the pattern in Brooklyn also becomes more generalized. This indicates that many high-concentration tracts are reinforced by similar values in nearby Census tracts rather than occurring as isolated locations.\n\n\nMain Comparison\nThe LQ identifies over- or under-representation within individual Census tracts, while the FLQ evaluates whether those tracts are part of a broader surrounding concentration. The results show that Asian population concentration in Queens is not limited to isolated high-value tracts but forms a larger spatially connected pattern."
+  },
+  {
+    "objectID": "nyc-lq-flq.html#comparing-the-statistical-distributions",
+    "href": "nyc-lq-flq.html#comparing-the-statistical-distributions",
+    "title": "Spatial Analysis of Asian Population Concentration in NYC",
+    "section": "Comparing the Statistical Distributions",
+    "text": "Comparing the Statistical Distributions\n\nLocation Quotient Distribution\n\n\n\n\n\nThe LQ distribution is strongly right-skewed. Most Census tracts have relatively low LQ values, while a smaller number of tracts have very high levels of Asian population concentration.\n\nMean: 1.03888\n\nMedian: 0.54887\n\nStandard deviation: 1.20147\n\nThe mean is substantially higher than the median because a limited number of very high-LQ tracts pull the average upward.\n\n\nFocal Location Quotient Distribution\n\n\n\n\n\nThe FLQ distribution remains right-skewed, but it is less dispersed than the LQ distribution.\n\nMean: 1.04899\n\nMedian: 0.67848\n\nStandard deviation: 1.01407\n\nCompared with the traditional LQ, the FLQ has a higher median and a lower standard deviation. This indicates that incorporating nearby tracts raised some lower values while reducing some extreme tract-level differences.\n\n\nDistribution Comparison\n\n\n\nStatistic\nLQ\nFLQ\n\n\n\n\nMean\n1.03888\n1.04899\n\n\nMedian\n0.54887\n0.67848\n\n\nStandard deviation\n1.20147\n1.01407\n\n\n\nThe two measures have similar means, but the FLQ has a higher median and lower standard deviation. This supports the map-based interpretation that spatial weighting produces a smoother and more geographically contextual pattern without completely changing the overall distribution."
+  },
+  {
+    "objectID": "nyc-lq-flq.html#key-takeaway",
+    "href": "nyc-lq-flq.html#key-takeaway",
+    "title": "Spatial Analysis of Asian Population Concentration in NYC",
+    "section": "Key Takeaway",
+    "text": "Key Takeaway\nThe traditional Location Quotient identifies population concentration within individual Census tracts, while the Focal Location Quotient incorporates the influence of nearby tracts. Both measures identify Queens as the strongest area of Asian population concentration, with additional concentrations in parts of Brooklyn and Manhattan.\nThe FLQ produces a smoother and more spatially continuous pattern than the traditional LQ. Its higher median and lower standard deviation indicate that incorporating neighboring tracts reduces some extreme tract-level differences while preserving the broader geographic pattern. The results show that many high-concentration tracts are part of larger, spatially connected areas rather than isolated locations."
+  },
+  {
+    "objectID": "nyc-lq-flq.html#limitations",
+    "href": "nyc-lq-flq.html#limitations",
+    "title": "Spatial Analysis of Asian Population Concentration in NYC",
+    "section": "Limitations",
+    "text": "Limitations\nThe FLQ results depend on methodological choices, including the number of neighbors and the spatial weighting method. Using 16 nearest neighbors and inverse-distance weighting produces a locally smoothed pattern, but a different neighborhood definition could produce different results. Spatial smoothing may also reduce meaningful differences between individual Census tracts. Therefore, the LQ and FLQ are most useful when interpreted together rather than treating one measure as a replacement for the other."
+  },
+  {
+    "objectID": "nyc-lq-flq.html#tools-and-skills",
+    "href": "nyc-lq-flq.html#tools-and-skills",
+    "title": "Spatial Analysis of Asian Population Concentration in NYC",
+    "section": "Tools and Skills",
+    "text": "Tools and Skills\nTools: ArcGIS Pro, American Community Survey data\nSpatial methods: Location Quotient, Focal Location Quotient, 16-nearest-neighbor analysis, inverse-distance weighting, distance decay\nAnalytical skills: Spatial data preparation, demographic analysis, choropleth mapping, descriptive statistics, histogram interpretation, and comparative spatial analysis"
   }
 ]
