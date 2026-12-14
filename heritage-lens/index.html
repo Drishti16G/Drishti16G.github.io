@@ -134,7 +134,7 @@ body.resizing arcgis-map{pointer-events:none}
 
 <header>
   <h1>US World Heritage Explorer</h1>
-  <p>Where are America's 26 UNESCO World Heritage properties, and how do the states that hold them compare in population and income? This map brings together the World Heritage sites and state census data, with tools to highlight states by their figures and to compare any state with the top state and the nation.</p>
+  <p>Where are America's 27 UNESCO World Heritage properties, and how do the states that hold them compare in population and income? This map brings together the World Heritage sites and state census data, with tools to highlight states by their figures and to compare any state with the top state and the nation.</p>
 </header>
 
 <main>
@@ -168,7 +168,7 @@ body.resizing arcgis-map{pointer-events:none}
           <li><b>Click anything</b> on the map (a World Heritage site or a state) to open its pop-up.</li>
           <li><b>Highlight states:</b> pick a condition in tool 1. Matching states light up on the map and are listed.</li>
           <li><b>Analyse a state:</b> pick a state in tool 2. The app finds the World Heritage sites inside it (intersect) and highlights them, and two bar charts compare the state's population and income with the top state and the U.S.</li>
-          <li><b>Site register:</b> pick one of the 26 sites from the menu in tool 3. The map zooms to it and runs tool 2 for its state. The category buttons filter the map and the menu.</li>
+          <li><b>Site register:</b> pick one of the 27 sites from the menu in tool 3. The map zooms to it and runs tool 2 for its state. The category buttons filter the map and the menu.</li>
           <li><b>State table</b> (bottom): every state with its capital, population, median household income and number of World Heritage sites. Click an <b>ObjectID</b> to zoom to that state and see its figures; click a <b>site number</b> to highlight that state's sites. Tick <b>Show table</b> on the map to open it.</li>
         </ol>
       </details>
@@ -212,7 +212,7 @@ body.resizing arcgis-map{pointer-events:none}
 
     <section class="tool" aria-labelledby="t3">
       <h2 id="t3">3. Site register</h2>
-      <p class="tag">All 26 U.S. World Heritage properties</p>
+      <p class="tag">All 27 U.S. World Heritage properties</p>
       <label class="lbl" for="siteSel">Choose a World Heritage site</label>
       <select id="siteSel"></select>
       <label class="lbl" style="margin-top:10px">Show categories on the map and in the menu</label>
@@ -221,7 +221,7 @@ body.resizing arcgis-map{pointer-events:none}
     </section>
 
     <p class="note">
-      <b>Data.</b> World Heritage boundaries: National Park Service Cultural Resources GIS, <a href="https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/WASO_CRGIS_WHS_Map2023/FeatureServer">WASO_CRGIS_WHS_Map2023</a> (24 of 26 properties; <span class="flag">Approx.</span> marks the two newest, Hopewell 2023 and Okefenokee 2026, shown as approximate points). Frank Lloyd Wright building locations: UNESCO nomination dossier (2019). Site facts: <a href="https://whc.unesco.org/en/statesparties/us">UNESCO World Heritage Centre</a>.
+      <b>Data.</b> World Heritage boundaries: National Park Service Cultural Resources GIS, <a href="https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/WASO_CRGIS_WHS_Map2023/FeatureServer">WASO_CRGIS_WHS_Map2023</a> (24 of 27 properties; <span class="flag">Approx.</span> marks the three newest, Hopewell 2023, Moravian Church Settlements 2024 and Okefenokee 2026, shown as approximate points). Frank Lloyd Wright building locations: UNESCO nomination dossier (2019). Site facts: <a href="https://whc.unesco.org/en/statesparties/us">UNESCO World Heritage Centre</a>.
       State population and median household income: U.S. Census Bureau ACS 2020–2024 5-year estimates via Esri Living Atlas; U.S. median income is the Census Bureau's published national figure.  Basemaps: Esri.
     </p>
   </aside>
@@ -361,6 +361,9 @@ const SITES = [
  {oid:23, name:"Papahānaumokuākea", states:"Hawaiʻi", st:["Hawaii"], year:2010, cat:"Mixed", whc:1326, marine:true},
  {oid:24, name:"La Fortaleza and San Juan National Historic Site", states:"Puerto Rico", st:["Puerto Rico"], year:1983, cat:"Cultural", whc:266},
  {oid:null, key:"hopewell", name:"Hopewell Ceremonial Earthworks", states:"Ohio", st:["Ohio"], year:2023, cat:"Cultural", whc:1689, lon:-83.006, lat:39.376},
+ // Moravian Church Settlements: transnational property (Denmark 2015); the Bethlehem, PA component was added in 2024.
+ // Point: Historic Moravian Bethlehem District (40°37′8″N 75°22′51″W).
+ {oid:null, key:"moravian", name:"Moravian Church Settlements (Bethlehem)", states:"Pennsylvania (shared with Denmark, Germany and the UK)", st:["Pennsylvania"], year:2024, cat:"Cultural", whc:1468, lon:-75.38083, lat:40.61889},
  {oid:null, key:"okefenokee", name:"Okefenokee National Wildlife Refuge", states:"Georgia, Florida", st:["Georgia","Florida"], year:2026, cat:"Natural", whc:1751, lon:-82.30, lat:30.80}
 ];
 SITES.forEach(s => { if (!s.key) s.key = "oid" + s.oid; s.approx = s.oid === null; });
